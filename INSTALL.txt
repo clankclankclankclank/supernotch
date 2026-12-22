@@ -15,4 +15,4 @@ Calendar, Reminders and GitHub are off until you connect them. After an update, 
 for those permissions again and GitHub may need reconnecting.
 
 Press Control-Option-N to open the panel, use Left/Right to switch pages and Esc to exit keyboard mode.
-Use Battery in the shortcut row for Mac and AirPods. Tools holds Live, Actions, Clips and Layouts. Clipboard history is optional and held in memory.
+Use Battery in the shortcut row for Mac and AirPods. Turn on Tools in Settings for Live, Actions, Clips and Layouts. Clipboard history is optional and held in memory.

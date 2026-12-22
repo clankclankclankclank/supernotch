@@ -44,20 +44,20 @@ The last year of contributions in GitHub's own colors. Hover over a day for its 
 <p align="center"><img src="docs/github.png" width="720" alt="GitHub contribution graph for the last year"></p>
 
 ### Focus timer
-Pick 5, 25 or 50 minutes. The countdown stays beside the notch while you work.
+Pick 5, 25 or 50 minutes. The countdown sits beside the notch while it runs and disappears when it stops.
 
 <p align="center"><img src="docs/focus.png" width="720" alt="Focus timer counting down"></p>
 
 ### Make it yours
-Hide or reorder every shortcut and choose one of two panel sizes. There are also YouTube channel stats and quick buttons for Siri, Finder, Notes and Calculator.
+Click a shortcut in Settings to show or hide it, right-click it to move it, and choose one of two panel sizes. There are also YouTube channel stats and a Siri button. Finder and Tools are off until you turn them on.
 
-<p align="center"><img src="docs/settings.png" width="720" alt="Settings with a switch for each shortcut"></p>
+<p align="center"><img src="docs/settings.png" width="720" alt="Settings with a tile for each shortcut"></p>
 
 <sub>Screenshots use invented sample data on a drawn desktop.</sub>
 
 ### Tools
 
-Added in 1.2. Press **Control–Option–N** to open the notch from the keyboard. Use ← and → to change pages and Esc to leave. Click **Tools** at the top left for four more pages.
+Added in 1.2. Press **Control–Option–N** to open the notch from the keyboard. Use ← and → to change pages and Esc to leave. Turn on **Tools** in Settings for four more pages, or reach them with the arrow keys.
 
 - **Live** shows the focus clock, partial downloads in a folder you choose and commands started with the included helper. Try `./notch-job "Build" ./build.sh` from this repository. The installed helper lives in `SuperNotch.app/Contents/Resources/notch-job`.
 - **Actions** takes an `owner/repository` and shows its last ten GitHub Actions runs. Private repositories need Actions read access. You can use the GitHub CLI connection.
