@@ -1,0 +1,9 @@
+build/
+SuperNotch-source.zip
+dist/
+.DS_Store
+
+# Local working notes
+AGENTS.md
+HANDOFF.md
+handoff.sh
