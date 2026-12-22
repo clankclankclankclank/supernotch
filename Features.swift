@@ -288,11 +288,10 @@ extension Dashboard {
         NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Siri.app"))
       }
     case "Finder":
-      // Launching Finder touches no protected folder, so macOS has nothing to ask permission for.
+      // Launching Finder can leave it behind other windows. Opening the home folder always brings a
+      // window forward, and it is not a protected folder, so macOS asks for no permission.
       icon("folder", key) {
-        NSWorkspace.shared.openApplication(
-          at: URL(fileURLWithPath: "/System/Library/CoreServices/Finder.app"),
-          configuration: .init())
+        NSWorkspace.shared.open(FileManager.default.homeDirectoryForCurrentUser)
       }
     case "Notes", "Calculator":
       icon(key == "Notes" ? "note.text" : "plus.forwardslash.minus", key) {
