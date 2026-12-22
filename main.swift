@@ -733,7 +733,23 @@ func notchLevel(raised: Bool, trackingMenu: Bool) -> NSWindow.Level {
   guard raised && !trackingMenu else { return .statusBar }
   return NSWindow.Level(rawValue: NSWindow.Level.screenSaver.rawValue - 1)
 }
+// The program behind the quit request being handled, or nil when the app quits itself.
+func quitSender() -> String? {
+  guard let event = NSAppleEventManager.shared().currentAppleEvent,
+    event.eventID == AEEventID(kAEQuitApplication),
+    let pid = event.attributeDescriptor(forKeyword: AEKeyword(keySenderPIDAttr))?.int32Value
+  else { return nil }
+  var path = [CChar](repeating: 0, count: 4096)
+  return proc_pidpath(pid, &path, UInt32(path.count)) > 0 ? String(cString: path) : nil
+}
+// After Siri looks at a running app, linkd quits it as if Siri had opened it. Every other quit is real.
+func quitReply(to sender: String?) -> NSApplication.TerminateReply {
+  sender == "/usr/libexec/linkd" ? .terminateCancel : .terminateNow
+}
 final class Delegate: NSObject, NSApplicationDelegate {
+  func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+    quitReply(to: quitSender())
+  }
   let m = Model()
   var panel: NSPanel!
   private var sizeSubscription: AnyCancellable?
@@ -918,6 +934,9 @@ if CommandLine.arguments.contains("--test") {
   precondition(raised.rawValue < NSWindow.Level.screenSaver.rawValue)
   precondition(notchLevel(raised: false, trackingMenu: false) == .statusBar)
   precondition(notchLevel(raised: true, trackingMenu: true) == .statusBar)
+  precondition(quitReply(to: "/usr/libexec/linkd") == .terminateCancel)
+  precondition(quitReply(to: nil) == .terminateNow)
+  precondition(quitReply(to: "/System/Library/CoreServices/loginwindow.app") == .terminateNow)
   print("Focus, agenda, logo, shortcut and panel level checks passed")
   exit(0)
 }
