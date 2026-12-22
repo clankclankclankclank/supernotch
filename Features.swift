@@ -276,6 +276,18 @@ extension Dashboard {
 extension Dashboard {
   static let siriSymbol =
     NSImage(systemSymbolName: "siri", accessibilityDescription: nil) == nil ? "waveform" : "siri"
+  @ViewBuilder func glyph(_ key: String) -> some View {
+    if let service = Service.allCases.first(where: { $0.name == key }) {
+      logo(service, 16)
+    } else {
+      Image(
+        systemName: [
+          "Calendar": "calendar", "Reminders": "checklist", "Focus": "timer",
+          "Battery": "battery.75", "YouTube": "play.rectangle.fill", "Finder": "folder",
+          "Tools": "square.stack.3d.up", "Siri": Dashboard.siriSymbol,
+        ][key] ?? "questionmark")
+    }
+  }
   @ViewBuilder func tool(_ key: String) -> some View {
     switch key {
     case "Calendar": tab(1, "calendar", "All events")
@@ -294,10 +306,11 @@ extension Dashboard {
       icon("folder", key) {
         NSWorkspace.shared.open(FileManager.default.homeDirectoryForCurrentUser)
       }
-    case "Notes", "Calculator":
-      icon(key == "Notes" ? "note.text" : "plus.forwardslash.minus", key) {
-        NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/" + key + ".app"))
-      }
+    case "Tools":
+      icon(
+        "square.stack.3d.up", "Live tasks, workflows, clipboard and layouts",
+        on: [11, 13, 14, 15].contains(m.page)
+      ) { m.page = 11 }
     default: if let s = Service.allCases.first(where: { $0.name == key }) { serviceButton(s) }
     }
   }

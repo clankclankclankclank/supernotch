@@ -91,8 +91,8 @@ final class Preferences: ObservableObject {
     didSet { defaults.set(size.rawValue, forKey: sizeKey) }
   }
   static let tools = [
-    "Calendar", "Reminders", "Focus", "Battery", "Claude", "ChatGPT", "GitHub", "YouTube", "Siri", "Finder",
-    "Notes", "Calculator",
+    "Calendar", "Reminders", "Focus", "Claude", "ChatGPT", "GitHub", "YouTube", "Siri", "Finder",
+    "Tools", "Battery",
   ]
   @Published var order = Preferences.savedOrder() {
     didSet { defaults.set(order, forKey: "toolOrder") }
@@ -126,6 +126,12 @@ final class Preferences: ObservableObject {
     seconds = [:]
     if defaults.object(forKey: "usageDay") as? Date == day {
       seconds = defaults.dictionary(forKey: "seconds") as? [String: Int] ?? [:]
+    }
+    // Off until chosen in Settings. Runs once, so older installs lose the extra buttons too.
+    if !defaults.bool(forKey: "optionalTools") {
+      hidden.formUnion(["Finder", "Tools"])
+      defaults.set(Array(hidden), forKey: "hidden")
+      defaults.set(true, forKey: "optionalTools")
     }
   }
   func visible(_ key: String) -> Bool { !hidden.contains(key) }
@@ -184,59 +190,59 @@ extension Dashboard {
         if key == "Calendar" || key == "Reminders" { m.agenda() }
       })
   }
-  func move(_ i: Int, by step: Int) -> some View {
+  var starButton: some View {
     Button {
-      prefs.order.swapAt(i, i + step)
+      NSWorkspace.shared.open(URL(string: "https://github.com/clankclankclankclank/supernotch")!)
     } label: {
-      Image(systemName: step < 0 ? "chevron.left" : "chevron.right")
-        .font(.system(size: 9, weight: .semibold)).frame(width: 18, height: 18)
-    }.buttonStyle(Soft(radius: 5)).disabled(!prefs.order.indices.contains(i + step))
-      .help(step < 0 ? "Move left" : "Move right")
-      .accessibilityLabel("Move " + prefs.order[i] + (step < 0 ? " left" : " right"))
+      logo(.github, 15).frame(width: 28, height: 28)
+        .overlay(alignment: .topTrailing) {
+          Image(systemName: "star.fill").font(.system(size: 8)).foregroundStyle(.yellow)
+            .padding(1.5).background(.black, in: .circle)
+        }
+    }.buttonStyle(Soft()).help("Star SuperNotch on GitHub")
+      .accessibilityLabel("Star SuperNotch on GitHub")
+  }
+  func tile(_ key: String) -> some View {
+    let on = prefs.visible(key)
+    let i = prefs.order.firstIndex(of: key) ?? 0
+    return Button {
+      shown(key).wrappedValue.toggle()
+    } label: {
+      VStack(spacing: 5) {
+        glyph(key).font(.system(size: 15, weight: .medium)).frame(height: 18)
+        Text(key).font(.system(size: 9.5, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
+      }.frame(maxWidth: .infinity).frame(height: 54).opacity(on ? 1 : 0.7)
+    }.buttonStyle(Soft(on: on, radius: 10)).help(on ? "Hide " + key : "Show " + key)
+      .accessibilityLabel(key).accessibilityValue(on ? "Shown" : "Hidden")
+      .contextMenu {
+        Button("Move left") { prefs.order.swapAt(i, i - 1) }.disabled(i == 0)
+        Button("Move right") { prefs.order.swapAt(i, i + 1) }
+          .disabled(i == prefs.order.count - 1)
+      }
   }
   var settings: some View {
-    VStack(spacing: 6) {
-      LazyVGrid(
-        columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 3
-      ) {
-        ForEach(Array(prefs.order.enumerated()), id: \.element) { i, key in
-          HStack(spacing: 0) {
-            Text(key).opacity(prefs.visible(key) ? 1 : 0.5)
-            Spacer()
-            move(i, by: -1)
-            move(i, by: 1)
-            Toggle("", isOn: shown(key)).accessibilityLabel("Show " + key)
-          }.padding(.horizontal, 7).frame(height: 21)
-            .background(.white.opacity(0.06), in: .rect(cornerRadius: 6))
-        }
-        // Shares the grid's last cell so the switches below keep their full labels.
-        HStack(spacing: 14) {
-          if !prefs.seconds.isEmpty {
-            Button("Clear time") {
-              prefs.seconds = [:]
-              prefs.save()
-            }.foregroundStyle(.secondary)
-          }
-          if !prefs.hidden.isEmpty {
-            Button("Show all") {
-              prefs.hidden = []
-              m.agenda()
-            }.foregroundStyle(mint)
-          }
-        }.frame(maxWidth: .infinity, alignment: .trailing).padding(.horizontal, 7)
-      }
-      HStack(spacing: 16) {
+    VStack(spacing: 10) {
+      HStack(spacing: 4) { ForEach(prefs.order, id: \.self) { tile($0) } }
+      HStack {
         Toggle("Stay on top", isOn: $prefs.stayOnTop)
           .help(
             "Raise SuperNotch above the menu bar. Some system overlays may still appear in front.")
+        Spacer()
         Toggle(
           "Open at login",
           isOn: Binding(get: { prefs.openAtLogin }, set: { prefs.setOpenAtLogin($0) }))
+        Spacer()
         Toggle("Song alerts", isOn: shown("Song alerts"))
+        Spacer()
         Toggle("Count app time", isOn: $prefs.measure)
           .help("Counts foreground time for these apps on this Mac only")
-        Spacer()
-      }.padding(.horizontal, 7)
-    }.toggleStyle(Switch()).font(.system(size: 11))
+        if !prefs.seconds.isEmpty {
+          icon("trash", "Clear counted time", size: 11) {
+            prefs.seconds = [:]
+            prefs.save()
+          }
+        }
+      }.padding(.horizontal, 14).frame(height: 40).card()
+    }.toggleStyle(Switch()).font(.system(size: 11.5))
   }
 }

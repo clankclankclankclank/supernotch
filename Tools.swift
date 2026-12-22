@@ -526,7 +526,8 @@ struct ToolPage: View {
 
 func testTools() {
   precondition(
-    Preferences.savedOrder().filter { $0 == "Battery" }.count == 1 && destinations[12] == "Battery")
+    Preferences.savedOrder().filter { $0 == "Battery" }.count == 1
+      && Preferences.tools.last == "Battery" && destinations[12] == "Battery")
   precondition(toolPath("system_profiler") == "/usr/sbin/system_profiler")
   precondition(FileManager.default.isExecutableFile(atPath: toolPath("system_profiler")!))
   precondition(Toolbox.valid("a/b.c") && !Toolbox.valid("../foo") && !Toolbox.valid("a/b?x"))

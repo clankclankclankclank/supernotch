@@ -142,6 +142,7 @@ extension Model {
           self.artID = item.artID
           self.artTries = 0
         }
+        self.source = item.app ?? ""
         self.loadArtwork()
         self.length = item.length
         self.position = item.position(Date())
@@ -192,6 +193,16 @@ func testNowPlaying() {
   let live = json.replacingOccurrences(of: #""duration":100"#, with: #""duration":null"#)
   let stream = try? JSONDecoder().decode(NowPlaying.self, from: Data(live.utf8))
   precondition(stream?.length == 0 && stream?.position(Date()) == 0)
+  let m = Model()
+  m.cover = URL(string: "https://example.com/art.png")
+  for (source, playing, shown) in [
+    ("com.google.Chrome", true, true), ("com.google.Chrome", false, false),
+    ("com.spotify.client", false, true),
+  ] {
+    m.source = source
+    m.playing = playing
+    precondition(m.showsArt == shown)
+  }
   guard case .success = NowPlaying.read() else {
     print("Now Playing is unavailable on this macOS version")
     return

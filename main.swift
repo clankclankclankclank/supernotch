@@ -205,6 +205,11 @@ final class Model: ObservableObject {
   @Published var cover: URL?
   @Published var coverRatio: CGFloat = 1
   var artID = ""
+  var source = ""
+  // The closed notch drops a paused video, but keeps the song you were in the middle of.
+  var showsArt: Bool {
+    cover != nil && (playing || ["com.spotify.client", "com.apple.Music"].contains(source))
+  }
   var artTries = 0
   @Published var position = 0.0
   @Published var length = 0.0
@@ -272,6 +277,7 @@ final class Model: ObservableObject {
           self.media()
           return
         }
+        self.source = id
         self.cover = url?.scheme == "https" ? url : nil
         self.length = name == "Spotify" && duration > 10000 ? duration / 1000 : duration
         self.position = max(0, min(self.length, position))
@@ -366,6 +372,10 @@ extension View {
     background(.white.opacity(0.07), in: .rect(cornerRadius: 13))
       .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(.white.opacity(0.07)))
   }
+}
+extension AnyTransition {
+  // Fades in, but leaves at once so nothing hangs in the panel while it shrinks.
+  static let closing = asymmetric(insertion: .opacity, removal: .identity)
 }
 struct Dashboard: View {
   @ObservedObject var m: Model
@@ -556,7 +566,7 @@ struct Dashboard: View {
     case 2: return ("checklist", "Open reminders", date)
     case 3:
       return ("timer", "Focus timer", m.focus.end == nil ? "Ready when you are" : "In progress")
-    case 7: return ("gearshape", "Settings", "Show, hide and reorder")
+    case 7: return ("gearshape", "Settings", "Click to show or hide, right-click to move")
     case 9: return ("play.rectangle.fill", "YouTube", m.channel?.title ?? "Creator analytics")
     case 10: return ("gauge.with.dots.needle.50percent", "AI usage", "Percent of limits used")
     default:
@@ -691,6 +701,7 @@ struct Dashboard: View {
         ForEach(prefs.order, id: \.self) { key in
           if prefs.visible(key) { tool(key) }
         }
+        starButton
         Spacer(minLength: 4)
         if prefs.visible("Focus") {
           Button {
@@ -720,22 +731,17 @@ struct Dashboard: View {
     VStack(spacing: 0) {
       HStack(spacing: 0) {
         if m.expanded {
-          HStack(spacing: 10) {
+          HStack(spacing: 7) {
             appLogo(24)
-            Button {
-              m.page = [11, 13, 14, 15].contains(m.page) ? 0 : 11
-            } label: {
-              Label("Tools", systemImage: "square.stack.3d.up").font(
-                .system(size: 12, weight: .semibold))
-            }.help("Live tasks, workflows, clipboard and layouts")
-          }.frame(maxWidth: .infinity, alignment: .leading)
+            Text("SuperNotch").font(.system(size: 13, weight: .bold).width(.expanded)).fixedSize()
+          }.frame(maxWidth: .infinity, alignment: .leading).transition(.closing)
         } else {
           if m.songUntil > m.now && prefs.visible("Song alerts") {
             HStack(spacing: 4) {
               artwork(22)
               Text(m.track).font(.caption).lineLimit(1)
             }.frame(maxWidth: .infinity)
-          } else if m.cover != nil {
+          } else if m.showsArt {
             artwork(24).frame(maxWidth: .infinity)
           } else if m.playing {
             Image(systemName: "waveform").foregroundStyle(lilac).frame(maxWidth: .infinity)
@@ -746,17 +752,13 @@ struct Dashboard: View {
         Color.clear.frame(width: m.gap)
         HStack(spacing: 8) {
           if m.expanded {
-            Text(m.now, style: .time)
+            Text(m.now, style: .time).transition(.closing)
             icon(
               m.pinned ? "pin.fill" : "pin", m.pinned ? "Unpin dashboard" : "Pin dashboard",
               tint: m.pinned ? mint : nil, size: 11
-            ) { m.pinned.toggle() }
-          } else {
-            if prefs.visible("Focus") {
-              Text(m.focus.remaining == 0 ? "Done" : m.focus.label).foregroundStyle(mint)
-            } else {
-              Text(m.now, style: .time).font(.system(size: 9))
-            }
+            ) { m.pinned.toggle() }.transition(.closing)
+          } else if m.focus.end != nil && prefs.visible("Focus") {
+            Text(m.focus.label).foregroundStyle(mint)
           }
         }.font(.caption.bold().monospacedDigit()).frame(
           maxWidth: .infinity, alignment: m.expanded ? .trailing : .center)
@@ -766,6 +768,7 @@ struct Dashboard: View {
         content.frame(width: 564, height: 204)
           .scaleEffect(prefs.size.scale)
           .frame(width: 564 * prefs.size.scale, height: prefs.size.height(m.height) - m.height)
+          .transition(.closing)
       }
     }.buttonStyle(.plain).preferredColorScheme(.dark)
       // Hover alone does not make the panel key. Keep the slider active.
