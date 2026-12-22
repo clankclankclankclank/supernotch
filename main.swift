@@ -710,19 +710,25 @@ struct Dashboard: View {
       }.frame(height: 44)
     }.frame(width: 564)
   }
+  func appLogo(_ size: CGFloat) -> some View {
+    Image(nsImage: NSImage(named: "AppIcon") ?? NSImage()).resizable().frame(width: size, height: size)
+      .accessibilityHidden(true)
+  }
   // Lines the top strip up with the content below it.
   var inset: CGFloat { (prefs.size.width - 564 * prefs.size.scale) / 2 }
   var body: some View {
     VStack(spacing: 0) {
       HStack(spacing: 0) {
         if m.expanded {
-          Button {
-            m.page = [11, 13, 14, 15].contains(m.page) ? 0 : 11
-          } label: {
-            Label("Tools", systemImage: "square.stack.3d.up").font(
-              .system(size: 12, weight: .semibold))
-          }.help("Live tasks, workflows, clipboard and layouts").frame(
-            maxWidth: .infinity, alignment: .leading)
+          HStack(spacing: 10) {
+            appLogo(24)
+            Button {
+              m.page = [11, 13, 14, 15].contains(m.page) ? 0 : 11
+            } label: {
+              Label("Tools", systemImage: "square.stack.3d.up").font(
+                .system(size: 12, weight: .semibold))
+            }.help("Live tasks, workflows, clipboard and layouts")
+          }.frame(maxWidth: .infinity, alignment: .leading)
         } else {
           if m.songUntil > m.now && prefs.visible("Song alerts") {
             HStack(spacing: 4) {
@@ -731,9 +737,10 @@ struct Dashboard: View {
             }.frame(maxWidth: .infinity)
           } else if m.cover != nil {
             artwork(24).frame(maxWidth: .infinity)
+          } else if m.playing {
+            Image(systemName: "waveform").foregroundStyle(lilac).frame(maxWidth: .infinity)
           } else {
-            Image(systemName: m.playing ? "waveform" : "sparkle").foregroundStyle(lilac).frame(
-              maxWidth: .infinity)
+            appLogo(24).frame(maxWidth: .infinity)
           }
         }
         Color.clear.frame(width: m.gap)
@@ -1081,6 +1088,7 @@ if CommandLine.arguments.contains("--test") {
   precondition(raised.rawValue < NSWindow.Level.screenSaver.rawValue)
   precondition(notchLevel(raised: false, trackingMenu: false) == .statusBar)
   precondition(notchLevel(raised: true, trackingMenu: true) == .statusBar)
+  precondition(NSImage(named: "AppIcon") != nil)
   precondition(quitReply(to: "/usr/libexec/linkd") == .terminateCancel)
   precondition(quitReply(to: nil) == .terminateNow)
   precondition(quitReply(to: "/System/Library/CoreServices/loginwindow.app") == .terminateNow)
