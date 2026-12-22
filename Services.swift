@@ -91,7 +91,7 @@ final class Preferences: ObservableObject {
     didSet { defaults.set(size.rawValue, forKey: sizeKey) }
   }
   static let tools = [
-    "Calendar", "Reminders", "Focus", "Claude", "ChatGPT", "GitHub", "YouTube", "Siri", "Finder",
+    "Calendar", "Reminders", "Focus", "Battery", "Claude", "ChatGPT", "GitHub", "YouTube", "Siri", "Finder",
     "Notes", "Calculator",
   ]
   @Published var order = Preferences.savedOrder() {

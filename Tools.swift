@@ -91,8 +91,11 @@ final class Toolbox: ObservableObject {
   @Published var status = ""
   @Published var jobs = [String]()
   @Published var folder = UserDefaults.standard.string(forKey: "watchFolder")
-  @Published var power = ""
-  @Published var devices = "Check connected AirPods on demand"
+  @Published var power = "No Mac battery reported"
+  @Published var charge: Int?
+  @Published var estimate = ""
+  @Published var devices = [Device]()
+  @Published var deviceStatus = "Checking…"
   @Published var contexts =
     UserDefaults.standard.dictionary(forKey: "contexts") as? [String: Int] ?? [:]
   {
@@ -193,10 +196,12 @@ final class Toolbox: ObservableObject {
     }
   }
   func battery() {
+    charge = nil
+    estimate = ""
+    power = "No Mac battery reported"
     guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
       let list = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef]
     else { return }
-    power = "No Mac battery reported"
     for item in list {
       guard
         let d = IOPSGetPowerSourceDescription(info, item)?.takeUnretainedValue() as? [String: Any],
@@ -204,32 +209,43 @@ final class Toolbox: ObservableObject {
       else { continue }
       let charging = d["Is Charging"] as? Bool == true
       let ac = d["Power Source State"] as? String == "AC Power"
-      power =
-        "Mac · \(100*current/max)% · " + (charging ? "Charging" : ac ? "Plugged in" : "On battery")
+      charge = min(100, Swift.max(0, 100 * current / max))
+      power = charging ? "Charging" : ac ? "Plugged in" : "On battery"
       if charging || !ac, let mins = d[charging ? "Time to Full Charge" : "Time to Empty"] as? Int,
         mins > 0,
         mins < 65535
       {
-        power += " · \(mins/60)h \(mins%60)m " + (charging ? "to full" : "left")
+        estimate = "\(mins/60)h \(mins%60)m " + (charging ? "to full" : "left")
       }
       break
     }
   }
-  static func pods(_ data: Data) -> [String] {
+  struct Device: Equatable {
+    var name: String
+    var levels: [Level]
+  }
+  struct Level: Equatable {
+    var part: String
+    var percent: Int
+  }
+  static func pods(_ data: Data) -> [Device] {
     guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
       let bt = json["SPBluetoothDataType"] as? [[String: Any]]
     else { return [] }
-    var output = [String]()
+    var output = [Device]()
     for group in bt {
       for entry in group["device_connected"] as? [[String: [String: Any]]] ?? [] {
         for (name, values) in entry {
-          let levels = values.keys.sorted().filter { $0.contains("batteryLevel") }.compactMap {
-            k -> String? in
-            guard let level = values[k] as? String else { return nil }
-            return k.replacingOccurrences(of: "device_batteryLevel", with: "") + " " + level
+          let levels = [
+            ("Left", "Left"), ("Right", "Right"), ("Case", "Case"), ("Main", "Battery"),
+          ].compactMap { key, part -> Level? in
+            guard let text = values["device_batteryLevel" + key] as? String,
+              let percent = Int(text.filter(\.isNumber))
+            else { return nil }
+            return Level(part: part, percent: min(100, percent))
           }
           if !levels.isEmpty || name.localizedCaseInsensitiveContains("AirPods") {
-            output.append(([name] + levels).joined(separator: " · "))
+            output.append(Device(name: name, levels: levels))
           }
         }
       }
@@ -239,24 +255,22 @@ final class Toolbox: ObservableObject {
   private var lastScan = Date.distantPast
   func bluetooth(automatic: Bool = false) {
     if automatic && Date().timeIntervalSince(lastScan) < 60 { return }
-
     guard !scanning else { return }
     lastScan = Date()
     scanning = true
-    devices = "Checking…"
+    deviceStatus = "Checking…"
     DispatchQueue.global(qos: .utility).async {
       let data = try? runTool(
         "system_profiler", ["SPBluetoothDataType", "-json"], environment: [:], timeout: 12
       ).get()
-      let lines = data.map(Self.pods) ?? []
+      let found = data.map(Self.pods) ?? []
       DispatchQueue.main.async {
         self.scanning = false
-        self.devices =
+        self.devices = found
+        self.deviceStatus =
           data == nil
-          ? "Bluetooth check failed. Retry or open Bluetooth Settings."
-          : lines.isEmpty
-            ? "macOS reported no AirPods or battery readings. Check Bluetooth Settings."
-            : lines.joined(separator: "\n")
+          ? "Bluetooth check failed. Try again."
+          : "Nothing connected reports a battery level."
       }
     }
   }
@@ -304,16 +318,87 @@ final class Toolbox: ObservableObject {
 }
 let destinations = [
   0: "Home", 1: "Calendar", 2: "Reminders", 3: "Focus", 4: "Claude", 5: "Codex", 6: "GitHub",
-  7: "Settings", 9: "YouTube", 10: "AI", 11: "Live", 12: "Power", 13: "Actions", 14: "Clips",
+  7: "Settings", 9: "YouTube", 10: "AI", 11: "Live", 12: "Battery", 13: "Actions", 14: "Clips",
   15: "Layouts",
 ]
+struct BatteryPage: View {
+  @ObservedObject var t: Toolbox
+  func tint(_ percent: Int) -> Color { percent <= 10 ? .red : percent <= 20 ? .orange : mint }
+  func title(_ name: String, _ symbol: String, _ detail: String) -> some View {
+    HStack(spacing: 6) {
+      Image(systemName: symbol).frame(width: 18)
+      Text(name).fontWeight(.semibold).help(name)
+      Spacer(minLength: 8)
+      Text(detail).foregroundStyle(.secondary).fixedSize()
+    }.lineLimit(1)
+  }
+  func level(_ level: Toolbox.Level) -> some View {
+    VStack(alignment: .leading, spacing: 5) {
+      Text(level.part).font(.system(size: 11)).foregroundStyle(.secondary)
+      Text("\(level.percent)%").font(.system(size: 17, weight: .semibold, design: .rounded))
+        .monospacedDigit()
+      bar(Double(level.percent) / 100, tint(level.percent))
+    }.frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
+  }
+  var mac: some View {
+    VStack(alignment: .leading, spacing: 0) {
+      title("This Mac", "laptopcomputer", t.power)
+      Spacer()
+      HStack(alignment: .lastTextBaseline) {
+        Text(t.charge.map { "\($0)%" } ?? "—")
+          .font(.system(size: 30, weight: .semibold, design: .rounded)).monospacedDigit()
+        Spacer()
+        Text(t.estimate).foregroundStyle(.secondary)
+      }
+      bar(Double(t.charge ?? 0) / 100, t.power == "Charging" ? mint : tint(t.charge ?? 100))
+        .padding(.top, 4)
+    }
+  }
+  var connected: some View {
+    ScrollView {
+      VStack(alignment: .leading, spacing: 14) {
+        ForEach(t.devices.indices, id: \.self) { i in
+          let device = t.devices[i]
+          let airpods = device.name.localizedCaseInsensitiveContains("AirPods")
+          VStack(alignment: .leading, spacing: 10) {
+            title(
+              device.name, airpods ? "airpods" : "dot.radiowaves.left.and.right",
+              device.levels.isEmpty ? "No reading" : "Connected")
+            HStack(spacing: 14) {
+              ForEach(device.levels, id: \.part) { level($0) }
+            }
+          }
+        }
+      }
+    }.scrollIndicators(t.devices.count > 1 ? .visible : .hidden)
+  }
+  var body: some View {
+    HStack(spacing: 12) {
+      mac.padding(14).frame(width: 276, height: 108).card()
+      Group {
+        if t.devices.isEmpty {
+          VStack(spacing: 8) {
+            Image(systemName: "airpods").font(.system(size: 20))
+            Text(t.deviceStatus).multilineTextAlignment(.center)
+          }.foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else {
+          connected
+        }
+      }.padding(14).frame(width: 276, height: 108).card()
+    }.font(.system(size: 12)).onAppear {
+      t.battery()
+      t.bluetooth(automatic: true)
+    }
+  }
+}
+
 struct ToolPage: View {
   @ObservedObject var m: Model
   @ObservedObject var t: Toolbox
   var body: some View {
     VStack(alignment: .leading, spacing: 6) {
       HStack {
-        ForEach(11...15, id: \.self) { n in
+        ForEach([11, 13, 14, 15], id: \.self) { n in
           Button {
             m.page = n
           } label: {
@@ -354,17 +439,6 @@ struct ToolPage: View {
           }
           ForEach(t.jobs.indices, id: \.self) { i in Text(t.jobs[i]).lineLimit(1) }
         }
-      case 12:
-        HStack {
-          Text(t.power)
-          Spacer()
-          Button("Refresh AirPods") { t.bluetooth() }
-          Button("Bluetooth Settings") {
-            NSWorkspace.shared.open(
-              URL(string: "x-apple.systempreferences:com.apple.BluetoothSettings")!)
-          }
-        }
-        ScrollView { Text(t.devices).foregroundStyle(.secondary) }
       case 13:
         HStack {
           TextField("owner/repository", text: $t.repo).onSubmit { t.workflows(m) }.onChange(
@@ -444,9 +518,6 @@ struct ToolPage: View {
   func refresh() {
     switch m.page {
     case 11: t.refreshJobs()
-    case 12:
-      t.battery()
-      t.bluetooth(automatic: true)
     case 13: if t.defaults.string(forKey: "workflowRepo") == t.repo { t.workflows(m) }
     default: break
     }
@@ -454,6 +525,8 @@ struct ToolPage: View {
 }
 
 func testTools() {
+  precondition(
+    Preferences.savedOrder().filter { $0 == "Battery" }.count == 1 && destinations[12] == "Battery")
   precondition(toolPath("system_profiler") == "/usr/sbin/system_profiler")
   precondition(FileManager.default.isExecutableFile(atPath: toolPath("system_profiler")!))
   precondition(Toolbox.valid("a/b.c") && !Toolbox.valid("../foo") && !Toolbox.valid("a/b?x"))
@@ -469,9 +542,13 @@ func testTools() {
   tracker.observe("A", Limit(percent: 1, reset: now + 18000, observed: now + 1), weekly: false)
   precondition(tracker.samples["A"]?.count == 1)
   let data = Data(
-    #"{"SPBluetoothDataType":[{"device_connected":[{"AirPods":{"device_batteryLevelLeft":"65%"}}]}]}"#
+    #"{"SPBluetoothDataType":[{"device_connected":[{"AirPods":{"device_batteryLevelCase":"72%","device_batteryLevelLeft":"65%"}},{"Mouse":{"device_batteryLevelMain":"8%"}},{"Speaker":{}}]}]}"#
       .utf8)
-  precondition(Toolbox.pods(data) == ["AirPods · Left 65%"])
+  precondition(
+    Toolbox.pods(data) == [
+      .init(name: "AirPods", levels: [.init(part: "Left", percent: 65), .init(part: "Case", percent: 72)]),
+      .init(name: "Mouse", levels: [.init(part: "Battery", percent: 8)]),
+    ])
   let runs = Data(
     #"{"workflow_runs":[{"id":1,"name":"Deploy","status":"completed","conclusion":"success","html_url":"https://github.com/a/b"}]}"#
       .utf8)

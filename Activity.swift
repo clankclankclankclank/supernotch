@@ -422,18 +422,6 @@ extension Dashboard {
     }
     return when.map { "Last Codex session " + $0 } ?? "No recent Codex session"
   }
-  func bar(_ fraction: Double, _ color: Color, mark: Double? = nil) -> some View {
-    GeometryReader { g in
-      ZStack(alignment: .leading) {
-        Capsule().fill(.white.opacity(0.12))
-        Capsule().fill(color).frame(width: g.size.width * min(1, max(0, fraction)))
-        if let mark {
-          Capsule().fill(.white).frame(width: 2, height: 10)
-            .shadow(color: .black, radius: 1).offset(x: (g.size.width - 2) * mark)
-        }
-      }.frame(maxHeight: .infinity)
-    }.frame(height: 5)
-  }
   func usageBar(_ row: Limit?, weekly: Bool) -> some View {
     let percent = row.map { $0.percent ?? 100 } ?? 0
     return bar(

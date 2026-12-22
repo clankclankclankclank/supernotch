@@ -350,6 +350,18 @@ struct Switch: ToggleStyle {
   }
 }
 extension View {
+  func bar(_ fraction: Double, _ color: Color, mark: Double? = nil) -> some View {
+    GeometryReader { g in
+      ZStack(alignment: .leading) {
+        Capsule().fill(.white.opacity(0.12))
+        Capsule().fill(color).frame(width: g.size.width * min(1, max(0, fraction)))
+        if let mark {
+          Capsule().fill(.white).frame(width: 2, height: 10)
+            .shadow(color: .black, radius: 1).offset(x: (g.size.width - 2) * mark)
+        }
+      }.frame(maxHeight: .infinity)
+    }.frame(height: 5)
+  }
   func card() -> some View {
     background(.white.opacity(0.07), in: .rect(cornerRadius: 13))
       .overlay(RoundedRectangle(cornerRadius: 13).strokeBorder(.white.opacity(0.07)))
@@ -538,6 +550,7 @@ struct Dashboard: View {
     let hour = Calendar.current.component(.hour, from: m.now)
     let date = m.now.formatted(.dateTime.weekday(.wide).month(.wide).day())
     switch m.page {
+    case 12: return ("battery.75", "Battery", "Mac and connected devices")
     case 11...15: return ("square.stack.3d.up", destinations[m.page]!, "SuperNotch tools")
     case 1: return ("calendar", "Today’s schedule", date)
     case 2: return ("checklist", "Open reminders", date)
@@ -558,6 +571,15 @@ struct Dashboard: View {
       activityHeader(service)
     } else {
       switch m.page {
+      case 12:
+        chip("Bluetooth Settings") {
+          NSWorkspace.shared.open(
+            URL(string: "x-apple.systempreferences:com.apple.BluetoothSettings")!)
+        }
+        icon("arrow.clockwise", "Refresh battery levels") {
+          m.tools.battery()
+          m.tools.bluetooth()
+        }
       case 7:
         if Updates.available {
           icon("arrow.down.circle", "Check for updates") { Updates.check() }
@@ -654,7 +676,8 @@ struct Dashboard: View {
           case 7: settings
           case 9: creatorView
           case 10: combinedUsage
-          case 11...15: ToolPage(m: m, t: m.tools)
+          case 12: BatteryPage(t: m.tools)
+          case 11, 13...15: ToolPage(m: m, t: m.tools)
           default:
             HStack(spacing: 16) {
               music
@@ -693,15 +716,12 @@ struct Dashboard: View {
     VStack(spacing: 0) {
       HStack(spacing: 0) {
         if m.expanded {
-          HStack(spacing: 8) {
-            Button {
-              m.page = m.page >= 11 ? 0 : 11
-            } label: {
-              Label("Tools", systemImage: "square.stack.3d.up").font(
-                .system(size: 12, weight: .semibold))
-            }.help("SuperNotch 1.2 · Live tasks, power, workflows, clipboard and layouts")
-            icon("airpods", "AirPods and Mac battery", on: m.page == 12) { m.page = 12 }
-          }.frame(
+          Button {
+            m.page = [11, 13, 14, 15].contains(m.page) ? 0 : 11
+          } label: {
+            Label("Tools", systemImage: "square.stack.3d.up").font(
+              .system(size: 12, weight: .semibold))
+          }.help("Live tasks, workflows, clipboard and layouts").frame(
             maxWidth: .infinity, alignment: .leading)
         } else {
           if m.songUntil > m.now && prefs.visible("Song alerts") {

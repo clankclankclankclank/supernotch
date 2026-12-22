@@ -280,6 +280,7 @@ extension Dashboard {
     switch key {
     case "Calendar": tab(1, "calendar", "All events")
     case "Reminders": tab(2, "checklist", "All reminders")
+    case "Battery": tab(12, "battery.75", "Battery · Mac and AirPods")
     case "Focus": tab(3, "timer", "Focus presets")
     case "YouTube": tab(9, "play.rectangle.fill", "YouTube analytics")
     case "Siri":
