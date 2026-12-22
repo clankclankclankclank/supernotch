@@ -49,7 +49,7 @@ Pick 5, 25 or 50 minutes. The countdown sits beside the notch while it runs and 
 <p align="center"><img src="docs/focus.png" width="720" alt="Focus timer counting down"></p>
 
 ### Make it yours
-Click a shortcut in Settings to show or hide it, right-click it to move it, and choose one of two panel sizes. There are also YouTube channel stats and a Siri button. Finder and Tools are off until you turn them on.
+Drag the shortcuts along the bottom of the panel to rearrange them. In Settings, click one to show or hide it, and choose one of two panel sizes. There are also YouTube channel stats and a Siri button. Finder and Tools are off until you turn them on.
 
 <p align="center"><img src="docs/settings.png" width="720" alt="Settings with a tile for each shortcut"></p>
 
