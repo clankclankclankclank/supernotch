@@ -531,6 +531,8 @@ func testTools() {
   let keys = ["a", "b", "c", "d"]
   precondition(Preferences.moving("a", to: "c", in: keys) == ["b", "c", "a", "d"])
   precondition(Preferences.moving("d", to: "b", in: keys) == ["a", "d", "b", "c"])
+  precondition((0..<4).map { Movable.aside($0, from: 0, to: 2) } == [0, -1, -1, 0])
+  precondition((0..<4).map { Movable.aside($0, from: 3, to: 1) } == [0, 1, 1, 0])
   precondition(Preferences.moving("x", to: "b", in: keys) == keys)
   precondition(toolPath("system_profiler") == "/usr/sbin/system_profiler")
   precondition(FileManager.default.isExecutableFile(atPath: toolPath("system_profiler")!))

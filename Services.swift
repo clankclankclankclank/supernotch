@@ -168,31 +168,57 @@ final class Preferences: ObservableObject {
     defaults.set(seconds, forKey: "seconds")
   }
 }
-// Drag a shortcut along its row. The others step aside as it passes.
+// Drag a shortcut along its row. Nothing moves in the layout until it is dropped: the held one
+// follows the pointer and the others only slide aside, so the drag never loses its view.
 struct Movable: ViewModifier {
-  let m: Model
+  @ObservedObject var m: Model
   let prefs: Preferences
   let key: String
   let keys: [String]
   let row: String
   let slot: CGFloat
   func body(content: Content) -> some View {
+    let index = keys.firstIndex(of: key) ?? 0
     let held = m.dragged == row + key
-    let center = (CGFloat(keys.firstIndex(of: key) ?? 0) + 0.5) * slot
+    let from = keys.firstIndex { row + $0 == m.dragged }
+    let shift =
+      held ? m.dragX : from.map { slot * Movable.aside(index, from: $0, to: m.dragTo) } ?? 0
     content.background(.black.opacity(held ? 1 : 0), in: .rect(cornerRadius: 10))
-      .scaleEffect(held ? 1.06 : 1).offset(x: held ? m.dragX - center : 0).zIndex(held ? 1 : 0)
+      .scaleEffect(held ? 1.06 : 1).offset(x: shift).zIndex(held ? 1 : 0)
       // High priority, so letting go does not also press the button.
       .highPriorityGesture(
         DragGesture(minimumDistance: 5, coordinateSpace: .named(row)).onChanged { drag in
-          m.dragged = row + key
-          m.dragX = min(max(drag.location.x, slot / 2), slot * (CGFloat(keys.count) - 0.5))
-          let target = keys[min(Int(m.dragX / slot), keys.count - 1)]
-          if target != key {
-            withAnimation(.easeOut(duration: 0.16)) {
-              prefs.order = Preferences.moving(key, to: target, in: prefs.order)
+          let (x, to) = landing(drag, index)
+          if !held {
+            m.dragTo = index
+            m.dragged = row + key
+          }
+          m.dragX = x
+          if to != m.dragTo { withAnimation(.easeOut(duration: 0.16)) { m.dragTo = to } }
+        }.onEnded { drag in
+          let to = landing(drag, index).to
+          withAnimation(.easeOut(duration: 0.14)) {
+            m.dragTo = to
+            m.dragX = CGFloat(to - index) * slot
+          } completion: {
+            // Everything already sits where the new order puts it, so swap without animating.
+            var still = Transaction()
+            still.disablesAnimations = true
+            withTransaction(still) {
+              m.dragged = nil
+              prefs.order = Preferences.moving(key, to: keys[to], in: prefs.order)
             }
           }
-        }.onEnded { _ in withAnimation(.easeOut(duration: 0.16)) { m.dragged = nil } })
+        })
+  }
+  func landing(_ drag: DragGesture.Value, _ index: Int) -> (x: CGFloat, to: Int) {
+    let x = min(
+      max(drag.translation.width, -CGFloat(index) * slot), CGFloat(keys.count - 1 - index) * slot)
+    return (x, index + Int((x / slot).rounded()))
+  }
+  // Slots a neighbor moves to make room.
+  static func aside(_ index: Int, from: Int, to: Int) -> CGFloat {
+    index > from && index <= to ? -1 : index < from && index >= to ? 1 : 0
   }
 }
 extension Dashboard {

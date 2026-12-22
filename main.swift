@@ -61,7 +61,7 @@ final class Model: ObservableObject {
   @Published var track = ""
   @Published var artist = ""
   @Published var playing = false
-  @Published var page = 0
+  @Published var page = 0 { didSet { dragged = nil } }
   @Published var quotas: [Int: Quotas] = [:] {
     didSet {
       for id in [4, 5] {
@@ -205,7 +205,8 @@ final class Model: ObservableObject {
   @Published var cover: URL?
   @Published var coverRatio: CGFloat = 1
   @Published var dragged: String?  // The row and shortcut being moved.
-  @Published var dragX: CGFloat = 0
+  @Published var dragX: CGFloat = 0  // How far it has moved.
+  @Published var dragTo = 0  // The slot it would land in.
   var artID = ""
   var source = ""
   // The closed notch drops a paused video, but keeps the song you were in the middle of.
@@ -1029,13 +1030,13 @@ final class Delegate: NSObject, NSApplicationDelegate {
     if inside { last = Date() }
     // Keep the panel open and listening while a shortcut is being moved, even outside its edge.
     let dragging = m.dragged != nil && NSEvent.pressedMouseButtons != 0
-    if m.dragged != nil && !dragging { m.dragged = nil }
     let show =
       keyboardOpen || dragging || inside || (menuDepth > 0 && m.expanded) || m.pinned
       || Date().timeIntervalSince(last) < 0.35
     if show != m.expanded {
       m.expanded = show
       if !show {
+        m.dragged = nil
         panel.makeFirstResponder(nil)
         panel.resignKey()
       }
