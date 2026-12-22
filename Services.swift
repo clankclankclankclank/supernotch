@@ -59,19 +59,16 @@ enum Service: Int, CaseIterable {
 enum PanelSize: String, CaseIterable {
   case compact = "Compact"
   case classic = "Classic"
-  case reference = "Reference"
   var width: CGFloat {
     switch self {
     case .compact: 540
     case .classic: 624
-    case .reference: 640
     }
   }
   var scale: CGFloat { width / 624 }
   var wings: CGFloat { self == .compact ? 104 : 128 }
   func height(_ inset: CGFloat) -> CGFloat {
-    let fit = inset + ceil(scale * 204)
-    return self == .reference ? max(285, fit) : fit
+    inset + ceil(scale * 204)
   }
 }
 final class Preferences: ObservableObject {

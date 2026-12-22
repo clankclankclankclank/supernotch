@@ -41,7 +41,7 @@ Pick 5, 25 or 50 minutes. The countdown stays beside the notch while you work.
 <p align="center"><img src="docs/focus.png" width="720" alt="Focus timer counting down"></p>
 
 ### Make it yours
-Hide or reorder every shortcut and choose one of three panel sizes. There are also YouTube channel stats and quick buttons for Siri, Finder, Notes and Calculator.
+Hide or reorder every shortcut and choose one of two panel sizes. There are also YouTube channel stats and quick buttons for Siri, Finder, Notes and Calculator.
 
 <p align="center"><img src="docs/settings.png" width="720" alt="Settings with a switch for each shortcut"></p>
 

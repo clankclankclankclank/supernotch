@@ -879,7 +879,7 @@ if CommandLine.arguments.contains("--test") {
   testContributions()
   testGitHub()
   precondition(PanelSize.compact.height(40) == 217)
-  precondition(PanelSize.reference.width == 640 && PanelSize.reference.height(40) == 285)
+  precondition(PanelSize.classic.width == 624 && PanelSize.classic.height(40) == 244)
   for size in PanelSize.allCases {
     precondition(size.width - 20 >= 564 * size.scale)
     precondition(size.height(40) - 40 >= 204 * size.scale)
