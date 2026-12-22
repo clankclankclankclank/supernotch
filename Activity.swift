@@ -239,6 +239,7 @@ func toolPath(_ name: String) -> String? {
   let home = NSHomeDirectory()
   return [
     home + "/.local/bin/", "/opt/homebrew/bin/", "/usr/local/bin/", home + "/.claude/local/",
+    "/usr/bin/",
   ].map { $0 + name }.first(where: FileManager.default.isExecutableFile(atPath:))
 }
 func toolInstalled(_ name: String) -> Bool { toolPath(name) != nil }

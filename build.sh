@@ -29,7 +29,7 @@ if [[ -n "${SPARKLE_DIR:-}" ]]; then
   plutil -insert SUAutomaticallyUpdate -bool false "$app/Contents/Info.plist"
 fi
 swiftc -O -suppress-warnings -target arm64-apple-macosx14.0 ${flags[@]+"${flags[@]}"} \
-  main.swift Services.swift Activity.swift Contributions.swift GitHub.swift Features.swift \
+  main.swift Services.swift Activity.swift Contributions.swift GitHub.swift NowPlaying.swift Features.swift \
   -o "$app/Contents/MacOS/SuperNotch"
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"

@@ -53,7 +53,7 @@ final class Model: ObservableObject {
   @Published var now = Date()
   @Published var gap: CGFloat = 180
   @Published var height: CGFloat = 32
-  @Published var player = UserDefaults.standard.string(forKey: "player") ?? ""
+  @Published var player = UserDefaults.standard.string(forKey: "player") ?? Model.anyApp
   @Published var track = ""
   @Published var artist = ""
   @Published var playing = false
@@ -192,12 +192,17 @@ final class Model: ObservableObject {
   }
   @Published var seek: Double?
   @Published var cover: URL?
+  @Published var coverRatio: CGFloat = 1
+  var artID = ""
+  var artTries = 0
   @Published var position = 0.0
   @Published var length = 0.0
   @Published var shuffle = false
   @Published var looping = false
   func clearTrack() {
     cover = nil
+    coverRatio = 1
+    artID = ""
     position = 0
     length = 0
     shuffle = false
@@ -215,6 +220,7 @@ final class Model: ObservableObject {
   let queue = DispatchQueue(label: "playback")
   var busy = false
   func media(_ command: String = "") {
+    if player == Model.anyApp { return systemMedia(command) }
     let name = player
     guard ["Spotify", "Music"].contains(name), !busy || !command.isEmpty else { return }
     let id = name == "Spotify" ? "com.spotify.client" : "com.apple.Music"
@@ -260,14 +266,7 @@ final class Model: ObservableObject {
         self.position = max(0, min(self.length, position))
         self.shuffle = shuffle
         self.looping = looping
-        if active && !self.track.isEmpty && title != self.track && !self.expanded
-          && self.prefs.visible("Song alerts") && !ProcessInfo.processInfo.isLowPowerModeEnabled
-        {
-          self.songUntil = Date().addingTimeInterval(3)
-        }
-        self.track = title
-        self.artist = subtitle
-        self.playing = active
+        self.announce(title, subtitle, active: active)
       }
     }
   }
@@ -361,7 +360,7 @@ struct Dashboard: View {
         .frame(height: 26)
     }.buttonStyle(Soft(on: on, filled: true)).accessibilityAddTraits(on ? .isSelected : [])
   }
-  func artwork(_ size: CGFloat) -> some View {
+  func artwork(_ size: CGFloat, width: CGFloat? = nil) -> some View {
     AsyncImage(url: m.cover) { phase in
       if let image = phase.image {
         image.resizable().scaledToFill()
@@ -371,7 +370,7 @@ struct Dashboard: View {
           Image(systemName: "music.note").foregroundStyle(lilac)
         }
       }
-    }.frame(width: size, height: size).clipShape(.rect(cornerRadius: size / 5))
+    }.frame(width: width ?? size, height: size).clipShape(.rect(cornerRadius: size / 5))
   }
   func stamp(_ t: Double) -> String { String(format: "%d:%02d", Int(t) / 60, Int(t) % 60) }
   var music: some View {
@@ -380,13 +379,15 @@ struct Dashboard: View {
         Label("Now playing", systemImage: "waveform").foregroundStyle(lilac).font(.caption.bold())
         Text("Choose a player").font(.headline)
         HStack {
-          ForEach(["Spotify", "Music"], id: \.self) { name in
+          ForEach(Model.players, id: \.self) { name in
             chip(name) { m.select(name) }
           }
         }
       } else {
         HStack(spacing: 12) {
-          artwork(82).id(m.cover).transition(.opacity).animation(
+          // Video thumbnails keep their wide shape.
+          artwork(m.coverRatio > 1.2 ? 64 : 82, width: m.coverRatio > 1.2 ? 64 * m.coverRatio : nil)
+            .id(m.cover).transition(.opacity).animation(
             .easeInOut(duration: 0.24), value: m.cover)
           VStack(alignment: .leading, spacing: 2) {
             Text(m.track.isEmpty ? "Connecting…" : m.track).font(
@@ -402,8 +403,7 @@ struct Dashboard: View {
                 in: 0...max(1, m.length)
               ) { editing in
                 if !editing, let seconds = m.seek {
-                  m.position = seconds
-                  m.media("set player position to \(Int(seconds))")
+                  m.seekTo(seconds)
                   m.seek = nil
                 }
               }.controlSize(.mini).tint(mint).disabled(m.length <= 0).accessibilityLabel(
@@ -557,7 +557,7 @@ struct Dashboard: View {
       case 0...2:
         if m.page == 0 && !m.player.isEmpty {
           Menu {
-            ForEach(["Spotify", "Music"], id: \.self) { name in
+            ForEach(Model.players, id: \.self) { name in
               Button((name == m.player ? "✓ " : "") + name) { m.select(name) }
             }
             Divider()
@@ -799,7 +799,14 @@ final class Delegate: NSObject, NSApplicationDelegate {
       let cadence =
         self.m.expanded && self.m.page == 0
         ? (saving ? 2 : 1) : (saving ? 15 : (self.m.playing ? 4 : 8))
-      if !self.m.player.isEmpty && self.ticks % cadence == 0 { self.m.media() }
+      // Reading the system player starts a short process, so check half as often and count between.
+      let system = self.m.player == Model.anyApp
+      if system && self.m.expanded && self.m.playing && self.m.position < self.m.length {
+        self.m.position += 1
+      }
+      if !self.m.player.isEmpty && self.ticks % (system ? cadence * 2 : cadence) == 0 {
+        self.m.media()
+      }
       if self.m.expanded && self.m.page < 3 && self.ticks % 60 == 0 { self.m.agenda() }
     }.tolerance = 0.15
     m.media()
@@ -875,6 +882,7 @@ if CommandLine.arguments.contains("--check-usage") {
 if CommandLine.arguments.contains("--test") {
   testUsage()
   testFeatures()
+  testNowPlaying()
   try testProfiles()
   testContributions()
   testGitHub()

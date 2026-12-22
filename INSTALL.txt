@@ -11,5 +11,5 @@ notch is, and the panel opens. The power button in the panel quits it.
 
 Needs a Mac with Apple silicon (M1 or newer) and macOS 14 or later. A notch is optional.
 
-Calendar, Reminders, music and GitHub are off until you connect them. After an update, macOS may ask
+Calendar, Reminders and GitHub are off until you connect them. After an update, macOS may ask
 for those permissions again and GitHub may need reconnecting.

@@ -31,7 +31,7 @@ See how much of your 5-hour and weekly limits you have used. The white mark show
 <p align="center"><img src="docs/usage.png" width="720" alt="Claude and Codex usage bars side by side"></p>
 
 ### Music and your day
-Control Spotify or Apple Music beside today's events and open reminders.
+See and control whatever is playing, from a YouTube video in your browser to Spotify, beside today's events and open reminders.
 
 <p align="center"><img src="docs/home.png" width="720" alt="Music player next to today's events and reminders"></p>
 
@@ -66,7 +66,8 @@ There is no SuperNotch account, server or tracking.
 - **GitHub:** choose **Connect GitHub** and enter a short code on github.com. The sign-in stays in your Mac's Keychain and has read-only access to issues and pull requests. If you use the `gh` command-line tool, you can pick that sign-in instead.
 - **Claude and Codex:** usage comes from files those tools already keep on your Mac. While a Claude usage page is open, SuperNotch also runs Claude Code's own `/usage` command to refresh the numbers.
 - **YouTube:** an API key you enter goes only to Google and is forgotten when you quit.
-- **Calendar, Reminders and music:** read on your Mac, after you allow it.
+- **Now playing:** read from macOS on your Mac, and never stored or sent. Choosing Spotify or Music directly adds shuffle and repeat for Spotify, and asks for permission first.
+- **Calendar and Reminders:** read on your Mac, after you allow it.
 
 ## Build from source
 
