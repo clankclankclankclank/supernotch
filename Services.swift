@@ -254,16 +254,9 @@ extension Dashboard {
       })
   }
   var starButton: some View {
-    Button {
+    icon("star.fill", "Star SuperNotch on GitHub") {
       NSWorkspace.shared.open(URL(string: "https://github.com/clankclankclankclank/supernotch")!)
-    } label: {
-      logo(.github, 15).frame(width: 28, height: 28)
-        .overlay(alignment: .topTrailing) {
-          Image(systemName: "star.fill").font(.system(size: 8)).foregroundStyle(.yellow)
-            .padding(1.5).background(.black, in: .circle)
-        }
-    }.buttonStyle(Soft()).help("Star SuperNotch on GitHub")
-      .accessibilityLabel("Star SuperNotch on GitHub")
+    }
   }
   func movable(_ key: String, in keys: [String], row: String, slot: CGFloat) -> Movable {
     Movable(m: m, prefs: prefs, key: key, keys: keys, row: row, slot: slot)
