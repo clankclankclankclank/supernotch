@@ -1,0 +1,13 @@
+#!/bin/sh
+# Usage: notch-job "Build" xcodebuild ...
+set -eu
+[ "$#" -ge 2 ] || { echo 'Usage: notch-job LABEL COMMAND [ARGS...]' >&2; exit 2; }
+dir="$HOME/Library/Application Support/SuperNotch/Jobs"
+umask 077
+mkdir -p "$dir"
+file=$(mktemp "$dir/run.XXXXXXXX")
+trap 'rm -f "$file" "$file.job"' EXIT
+printf '%s\n%s\n%s\n' "$$" "$(date +%s)" "$1" > "$file"
+mv "$file" "$file.job"
+shift
+"$@"

@@ -3,7 +3,11 @@ import SwiftUI
 
 // Either the account connected in SuperNotch or, if the user picks it, the gh command-line tool.
 enum GitHubSource: String { case none, app, gh }
-enum GitHubLink: Equatable { case idle, starting, code(String), failed(String) }
+enum GitHubLink: Equatable {
+  case idle, starting
+  case code(String)
+  case failed(String)
+}
 
 enum GitHubApp {
   // Public identifiers, not secrets. The device sign-in flow needs no client secret.
@@ -95,13 +99,18 @@ enum TokenReply: Equatable {
 
 final class GitHubSession {
   static let shared = GitHubSession()
+  private let testStorage: NSMutableDictionary?
   private let service: String
   private let defaults: UserDefaults
   // Serial, because a refresh token works only once.
   private let queue = DispatchQueue(label: "github.session")
   private var token: GitHubToken?
   private var loaded = false
-  init(service: String = "SuperNotch GitHub", defaults: UserDefaults = .standard) {
+  init(
+    service: String = "SuperNotch GitHub", defaults: UserDefaults = .standard,
+    testStorage: NSMutableDictionary? = nil
+  ) {
+    self.testStorage = testStorage
     self.service = service
     self.defaults = defaults
   }
@@ -117,7 +126,9 @@ final class GitHubSession {
   }
   private func forget() {
     // An older build's item cannot be deleted here, but it can be emptied.
-    if SecItemDelete(item as CFDictionary) != errSecSuccess {
+    if let testStorage {
+      testStorage.removeObject(forKey: service)
+    } else if SecItemDelete(item as CFDictionary) != errSecSuccess {
       SecItemUpdate(item as CFDictionary, [kSecValueData: Data()] as CFDictionary)
     }
     defaults.removeObject(forKey: "githubItem")
@@ -129,6 +140,10 @@ final class GitHubSession {
     token = new
     defaults.set(UUID().uuidString, forKey: "githubItem")
     guard let data = try? JSONEncoder().encode(new) else { return }
+    if let testStorage {
+      testStorage[service] = data
+      return
+    }
     let status = SecItemAdd(item.merging([kSecValueData: data]) { $1 } as CFDictionary, nil)
     if status != errSecSuccess { NSLog("SuperNotch could not save the GitHub sign-in: %d", status) }
   }
@@ -139,7 +154,11 @@ final class GitHubSession {
       if !loaded {
         loaded = true
         var found: CFTypeRef?
-        SecItemCopyMatching(item.merging([kSecReturnData: true]) { $1 } as CFDictionary, &found)
+        if let testStorage {
+          found = testStorage[service] as CFTypeRef?
+        } else {
+          SecItemCopyMatching(item.merging([kSecReturnData: true]) { $1 } as CFDictionary, &found)
+        }
         token = (found as? Data).flatMap { try? JSONDecoder().decode(GitHubToken.self, from: $0) }
       }
       guard let current = token else { return .failure(.signedOut) }
@@ -161,18 +180,26 @@ final class GitHubSession {
 }
 
 enum GitHubQuery {
+  case runs(String)
   case graphQL(String)
   case search(String)
   var toolArguments: [String] {
     switch self {
+    case .runs(let repo): ["repos/\(repo)/actions/runs?per_page=10"]
     case .graphQL(let query): ["graphql", "-f", "query=" + query]
     case .search(let query):
-      ["--method", "GET", "search/issues", "-f", "q=" + query, "-f", "sort=updated", "-f", "per_page=10"]
+      [
+        "--method", "GET", "search/issues", "-f", "q=" + query, "-f", "sort=updated", "-f",
+        "per_page=10",
+      ]
     }
   }
   var request: URLRequest {
     var request: URLRequest
     switch self {
+    case .runs(let repo):
+      request = URLRequest(
+        url: URL(string: "https://api.github.com/repos/\(repo)/actions/runs?per_page=10")!)
     case .graphQL(let query):
       request = URLRequest(url: URL(string: "https://api.github.com/graphql")!)
       request.httpMethod = "POST"
@@ -374,7 +401,9 @@ private final class GitHubStub: URLProtocol {
 }
 func testGitHub() {
   let now = Date()
-  func parse(_ json: String) -> TokenReply? { TokenReply.parse(Data(json.utf8), interval: 5, now: now) }
+  func parse(_ json: String) -> TokenReply? {
+    TokenReply.parse(Data(json.utf8), interval: 5, now: now)
+  }
   precondition(parse(#"{"error":"authorization_pending"}"#) == .pending(5))
   precondition(parse(#"{"error":"slow_down","interval":12}"#) == .pending(12))
   precondition(parse(#"{"error":"slow_down"}"#) == .pending(10))
@@ -389,7 +418,10 @@ func testGitHub() {
   let config = URLSessionConfiguration.ephemeral
   config.protocolClasses = [GitHubStub.self]
   githubNet = URLSession(configuration: config)
-  func session() -> GitHubSession { GitHubSession(service: suite, defaults: defaults) }
+  let storage = CommandLine.arguments.contains("--memory-test") ? NSMutableDictionary() : nil
+  func session() -> GitHubSession {
+    GitHubSession(service: suite, defaults: defaults, testStorage: storage)
+  }
   defer {
     session().clear()
     defaults.removePersistentDomain(forName: suite)
@@ -405,9 +437,12 @@ func testGitHub() {
   precondition(failure(search(session())) == .signedOut && GitHubStub.seen.isEmpty)
   session().save(GitHubToken(access: "old", refresh: "r1", expires: now - 5))
   // A new session reads the saved sign-in, renews it once and then uses the new token.
-  GitHubStub.replies = [(200, #"{"access_token":"new","refresh_token":"r2","expires_in":28800}"#), (200, inbox)]
+  GitHubStub.replies = [
+    (200, #"{"access_token":"new","refresh_token":"r2","expires_in":28800}"#), (200, inbox),
+  ]
   precondition(failure(search(session())) == nil)
-  precondition(GitHubStub.seen.map { $0.url!.path } == ["/login/oauth/access_token", "/search/issues"])
+  precondition(
+    GitHubStub.seen.map { $0.url!.path } == ["/login/oauth/access_token", "/search/issues"])
   precondition(GitHubStub.seen[1].value(forHTTPHeaderField: "Authorization") == "Bearer new")
   precondition(GitHubStub.seen[1].url!.query!.contains("author:@me"))
   GitHubStub.replies = [(200, inbox)]
@@ -422,5 +457,7 @@ func testGitHub() {
   precondition(failure(search(session())) == .signedOut)
   session().clear()
   precondition(failure(search(session())) == .signedOut)
-  print("GitHub sign-in, renewal, Keychain and offline checks passed")
+  print(
+    "GitHub sign-in, renewal and offline checks passed using",
+    storage == nil ? "Keychain" : "memory")
 }

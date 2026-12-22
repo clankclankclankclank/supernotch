@@ -1,3 +1,4 @@
+import Carbon
 import Combine
 import EventKit
 import SwiftUI
@@ -38,6 +39,9 @@ func agendaOrder(_ a: Date, _ endA: Date, _ b: Date, _ endB: Date, _ now: Date) 
   return endA <= now ? a > b : a < b
 }
 final class Model: ObservableObject {
+  let tools = Toolbox()
+  var pace = Pace()
+  func paceKey(_ id: Int, _ weekly: Bool) -> String { "\(id):\(weekly):" + root(id) }
   let prefs = Preferences()
   @Published var channel: Channel?
   @Published var notice = ""
@@ -58,7 +62,14 @@ final class Model: ObservableObject {
   @Published var artist = ""
   @Published var playing = false
   @Published var page = 0
-  @Published var quotas: [Int: Quotas] = [:]
+  @Published var quotas: [Int: Quotas] = [:] {
+    didSet {
+      for id in [4, 5] {
+        pace.observe(paceKey(id, false), quotas[id]?.session, weekly: false)
+        pace.observe(paceKey(id, true), quotas[id]?.week, weekly: true)
+      }
+    }
+  }
   @Published var pending: Set<Int> = []
   @Published var refreshingClaude = false
   @Published var claudeError: FetchError?
@@ -310,7 +321,8 @@ struct Soft: ButtonStyle {
       configuration.label
         .foregroundStyle(style.tint ?? .white.opacity(style.on || style.filled || hover ? 1 : 0.62))
         .background(
-          .white.opacity(rest + (hover && enabled ? 0.08 : 0)), in: .rect(cornerRadius: style.radius)
+          .white.opacity(rest + (hover && enabled ? 0.08 : 0)),
+          in: .rect(cornerRadius: style.radius)
         )
         .contentShape(.rect(cornerRadius: style.radius))
         .opacity(enabled ? (configuration.isPressed ? 0.6 : 1) : 0.35)
@@ -327,10 +339,12 @@ struct Switch: ToggleStyle {
     } label: {
       HStack(spacing: 6) {
         configuration.label
-        Capsule().fill(configuration.isOn ? mint : .white.opacity(0.18)).frame(width: 25, height: 14)
-          .overlay(alignment: configuration.isOn ? .trailing : .leading) {
-            Circle().fill(configuration.isOn ? .black : .white).padding(2)
-          }
+        Capsule().fill(configuration.isOn ? mint : .white.opacity(0.18)).frame(
+          width: 25, height: 14
+        )
+        .overlay(alignment: configuration.isOn ? .trailing : .leading) {
+          Circle().fill(configuration.isOn ? .black : .white).padding(2)
+        }
       }.contentShape(Rectangle()).animation(.easeOut(duration: 0.14), value: configuration.isOn)
     }.accessibilityRepresentation { Toggle(isOn: configuration.$isOn) { configuration.label } }
   }
@@ -388,7 +402,7 @@ struct Dashboard: View {
           // Video thumbnails keep their wide shape.
           artwork(m.coverRatio > 1.2 ? 64 : 82, width: m.coverRatio > 1.2 ? 64 * m.coverRatio : nil)
             .id(m.cover).transition(.opacity).animation(
-            .easeInOut(duration: 0.24), value: m.cover)
+              .easeInOut(duration: 0.24), value: m.cover)
           VStack(alignment: .leading, spacing: 2) {
             Text(m.track.isEmpty ? "Connecting…" : m.track).font(
               .system(size: 13, weight: .semibold)
@@ -524,9 +538,11 @@ struct Dashboard: View {
     let hour = Calendar.current.component(.hour, from: m.now)
     let date = m.now.formatted(.dateTime.weekday(.wide).month(.wide).day())
     switch m.page {
+    case 11...15: return ("square.stack.3d.up", destinations[m.page]!, "SuperNotch tools")
     case 1: return ("calendar", "Today’s schedule", date)
     case 2: return ("checklist", "Open reminders", date)
-    case 3: return ("timer", "Focus timer", m.focus.end == nil ? "Ready when you are" : "In progress")
+    case 3:
+      return ("timer", "Focus timer", m.focus.end == nil ? "Ready when you are" : "In progress")
     case 7: return ("gearshape", "Settings", "Show, hide and reorder")
     case 9: return ("play.rectangle.fill", "YouTube", m.channel?.title ?? "Creator analytics")
     case 10: return ("gauge.with.dots.needle.50percent", "AI usage", "Percent of limits used")
@@ -596,7 +612,8 @@ struct Dashboard: View {
   }
   func usageSubtitle(_ s: Service) -> String {
     let path = m.root(s.rawValue)
-    let name = path == m.profiles(s.rawValue)[0] ? "" : URL(fileURLWithPath: path).lastPathComponent + " · "
+    let name =
+      path == m.profiles(s.rawValue)[0] ? "" : URL(fileURLWithPath: path).lastPathComponent + " · "
     return name + usageStatus(s)
   }
   var focusView: some View {
@@ -637,6 +654,7 @@ struct Dashboard: View {
           case 7: settings
           case 9: creatorView
           case 10: combinedUsage
+          case 11...15: ToolPage(m: m, t: m.tools)
           default:
             HStack(spacing: 16) {
               music
@@ -675,7 +693,15 @@ struct Dashboard: View {
     VStack(spacing: 0) {
       HStack(spacing: 0) {
         if m.expanded {
-          Label("SuperNotch", systemImage: "sparkle").font(.system(size: 12, weight: .semibold)).frame(
+          HStack(spacing: 8) {
+            Button {
+              m.page = m.page >= 11 ? 0 : 11
+            } label: {
+              Label("Tools", systemImage: "square.stack.3d.up").font(
+                .system(size: 12, weight: .semibold))
+            }.help("SuperNotch 1.2 · Live tasks, power, workflows, clipboard and layouts")
+            icon("airpods", "AirPods and Mac battery", on: m.page == 12) { m.page = 12 }
+          }.frame(
             maxWidth: .infinity, alignment: .leading)
         } else {
           if m.songUntil > m.now && prefs.visible("Song alerts") {
@@ -707,14 +733,15 @@ struct Dashboard: View {
           }
         }.font(.caption.bold().monospacedDigit()).frame(
           maxWidth: .infinity, alignment: m.expanded ? .trailing : .center)
-      }.padding(.leading, m.expanded ? inset + 6 : 10).padding(.trailing, m.expanded ? inset : 10).frame(height: m.height)
+      }.padding(.leading, m.expanded ? inset + 6 : 10).padding(.trailing, m.expanded ? inset : 10)
+        .frame(height: m.height)
       if m.expanded {
         content.frame(width: 564, height: 204)
           .scaleEffect(prefs.size.scale)
           .frame(width: 564 * prefs.size.scale, height: prefs.size.height(m.height) - m.height)
       }
     }.buttonStyle(.plain).preferredColorScheme(.dark)
-      // The panel never becomes key, which would leave the track slider grey.
+      // Hover alone does not make the panel key. Keep the slider active.
       .environment(\.controlActiveState, .key).foregroundStyle(.white)
       .frame(
         width: m.expanded
@@ -751,7 +778,80 @@ final class Delegate: NSObject, NSApplicationDelegate {
     quitReply(to: quitSender())
   }
   let m = Model()
-  var panel: NSPanel!
+  var panel: NotchPanel!
+  let hotKeys = HotKeys()
+  var pulse: Timer?
+  var hoverTimer: Timer?
+  var asleep = false
+  var keyboardOpen = false
+  var suppressHover = false
+  func closeKeyboard() {
+    keyboardOpen = false
+    panel.makeFirstResponder(nil)
+    panel.resignKey()
+    suppressHover = true
+    last = .distantPast
+    hover()
+  }
+  func setupTools() {
+    let tools = m.tools
+    tools.resetClips()
+    tools.front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""
+    let center = NSWorkspace.shared.notificationCenter
+    center.addObserver(
+      forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+    ) { [weak self] notification in
+      guard let self,
+        let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey]
+          as? NSRunningApplication, let id = app.bundleIdentifier,
+        id != Bundle.main.bundleIdentifier, app.activationPolicy == .regular
+      else { return }
+      tools.front = id
+      if let page = tools.contexts[id], destinations[page] != nil { self.m.page = page }
+    }
+    for name in [NSWorkspace.screensDidSleepNotification, NSWorkspace.screensDidWakeNotification] {
+      center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+        guard let self else { return }
+        self.asleep = name == NSWorkspace.screensDidSleepNotification
+        if self.asleep {
+          self.hoverTimer?.invalidate()
+          self.pulse?.fireDate = .distantFuture
+          tools.timer?.fireDate = .distantFuture
+        } else {
+          self.scheduleHover()
+          self.pulse?.fireDate = Date()
+          tools.timer?.fireDate = Date()
+          self.m.now = Date()
+          self.hover()
+          self.m.media()
+        }
+      }
+    }
+    hotKeys.action = { [weak self] _ in
+      guard let self else { return }
+      if keyboardOpen {
+        closeKeyboard()
+        return
+      }
+      suppressHover = false
+      keyboardOpen = true
+      hover()
+      panel.makeKeyAndOrderFront(nil)
+    }
+    tools.hotkey = hotKeys.bind(1, kVK_ANSI_N, controlKey | optionKey)
+    panel.navigate = { [weak self] code in
+      guard let self else { return false }
+      if code == 53 {
+        closeKeyboard()
+        return true
+      }
+      guard code == 123 || code == 124 else { return false }
+      let pages = destinations.keys.sorted()
+      let index = pages.firstIndex(of: m.page) ?? 0
+      m.page = pages[(index + pages.count + (code == 123 ? -1 : 1)) % pages.count]
+      return true
+    }
+  }
   private var sizeSubscription: AnyCancellable?
   private var levelSubscription: AnyCancellable?
   private var menuDepth = 0
@@ -772,7 +872,7 @@ final class Delegate: NSObject, NSApplicationDelegate {
       last = Date().addingTimeInterval(8)
     }
     Updates.start()
-    panel = NSPanel(
+    panel = NotchPanel(
       contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
       defer: false)
     panel.isOpaque = false
@@ -800,8 +900,20 @@ final class Delegate: NSObject, NSApplicationDelegate {
     NotificationCenter.default.addObserver(
       self, selector: #selector(position),
       name: NSApplication.didChangeScreenParametersNotification, object: nil)
+    setupTools()
     scheduleHover()
-    Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
+    pulse = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
+      guard !self.asleep else { return }
+      if self.m.expanded {
+        let tools = self.m.tools
+        if self.m.page == 11 && self.ticks % 3 == 0 { tools.refreshJobs() }
+        if self.m.page == 12 && self.ticks % 30 == 0 { tools.battery() }
+        if self.m.page == 13 && self.ticks % 60 == 0
+          && tools.repo == tools.defaults.string(forKey: "workflowRepo")
+        {
+          tools.workflows(self.m)
+        }
+      }
       if self.m.expanded || self.m.songUntil >= self.m.now || self.ticks % 30 == 0 {
         self.m.now = Date()
       }
@@ -814,17 +926,20 @@ final class Delegate: NSObject, NSApplicationDelegate {
       let saving = ProcessInfo.processInfo.isLowPowerModeEnabled
       let cadence =
         self.m.expanded && self.m.page == 0
-        ? (saving ? 2 : 1) : (saving ? 15 : (self.m.playing ? 4 : 8))
+        ? (saving ? 2 : 1) : (saving ? 24 : (self.m.playing ? 6 : 12))
       // Reading the system player starts a short process, so check half as often and count between.
       let system = self.m.player == Model.anyApp
       if system && self.m.expanded && self.m.playing && self.m.position < self.m.length {
         self.m.position += 1
       }
-      if !self.m.player.isEmpty && self.ticks % (system ? cadence * 2 : cadence) == 0 {
+      if (self.m.expanded || self.m.prefs.visible("Song alerts") || self.m.playing)
+        && !self.m.player.isEmpty && self.ticks % (system ? cadence * 2 : cadence) == 0
+      {
         self.m.media()
       }
       if self.m.expanded && self.m.page < 3 && self.ticks % 60 == 0 { self.m.agenda() }
-    }.tolerance = 0.15
+    }
+    pulse?.tolerance = 0.15
     m.media()
   }
   func applicationWillTerminate(_ notification: Notification) { m.prefs.save() }
@@ -853,13 +968,17 @@ final class Delegate: NSObject, NSApplicationDelegate {
     panel.orderFrontRegardless()
   }
   func scheduleHover() {
-    let delay = m.expanded ? 0.09 : (ProcessInfo.processInfo.isLowPowerModeEnabled ? 0.24 : 0.14)
-    Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { [weak self] _ in
+    guard !asleep else { return }
+    hoverTimer?.invalidate()
+    let delay = m.expanded ? 0.14 : (ProcessInfo.processInfo.isLowPowerModeEnabled ? 0.40 : 0.22)
+    hoverTimer = Timer.scheduledTimer(withTimeInterval: delay, repeats: false) { [weak self] _ in
       self?.hover()
       self?.scheduleHover()
-    }.tolerance = delay * 0.15
+    }
+    hoverTimer?.tolerance = delay * 0.15
   }
   func hover() {
+    guard !asleep else { return }
     let f = panel.frame
     let point = NSEvent.mouseLocation
     let compactWidth =
@@ -870,12 +989,18 @@ final class Delegate: NSObject, NSApplicationDelegate {
       ? f
       : NSRect(
         x: f.midX - compactWidth / 2, y: f.maxY - m.height, width: compactWidth, height: m.height)
-    let inside = hit.contains(point)
+    if !hit.contains(point) { suppressHover = false }
+    let inside = !suppressHover && hit.contains(point)
     if inside { last = Date() }
     let show =
-      inside || (menuDepth > 0 && m.expanded) || m.pinned || Date().timeIntervalSince(last) < 0.35
+      keyboardOpen || inside || (menuDepth > 0 && m.expanded) || m.pinned
+      || Date().timeIntervalSince(last) < 0.35
     if show != m.expanded {
       m.expanded = show
+      if !show {
+        panel.makeFirstResponder(nil)
+        panel.resignKey()
+      }
       if show {
         m.now = Date()
         if Date().timeIntervalSince(m.lastAgenda) > 20 { m.agenda() }
@@ -896,7 +1021,9 @@ if CommandLine.arguments.contains("--check-usage") {
   exit(0)
 }
 if CommandLine.arguments.contains("--test") {
+  setbuf(stdout, nil)
   testUsage()
+  testTools()
   testFeatures()
   testNowPlaying()
   try testProfiles()

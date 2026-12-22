@@ -236,6 +236,7 @@ struct Inbox: Decodable {
 enum FetchError: Error { case missing, offline, signedOut }
 
 func toolPath(_ name: String) -> String? {
+  if name == "system_profiler" { return "/usr/sbin/system_profiler" }
   let home = NSHomeDirectory()
   return [
     home + "/.local/bin/", "/opt/homebrew/bin/", "/usr/local/bin/", home + "/.claude/local/",
@@ -454,7 +455,7 @@ extension Dashboard {
           .monospacedDigit()
         if row?.percent != nil { Text("used").foregroundStyle(.secondary) }
         Spacer()
-        Text(row?.forecast(weekly: weekly, now: m.now) ?? (busy ? "Checking…" : "No current reading"))
+        Text(row.map { m.pace.label(m.paceKey(m.page,weekly),$0,weekly:weekly,now:m.now) } ?? (busy ? "Checking…" : "No current reading"))
           .foregroundStyle(.secondary)
       }
       Spacer()

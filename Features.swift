@@ -25,7 +25,7 @@ extension Limit {
   func elapsed(weekly: Bool, now: Date) -> Double? {
     reset.map { min(1, max(0, 1 - $0.timeIntervalSince(now) / Limit.duration(weekly: weekly))) }
   }
-  private static func short(_ date: Date, weekly: Bool) -> String {
+  static func short(_ date: Date, weekly: Bool) -> String {
     let time = date.formatted(date: .omitted, time: .shortened)
     return weekly ? date.formatted(.dateTime.weekday(.abbreviated)) + " " + time : time
   }

@@ -13,3 +13,6 @@ Needs a Mac with Apple silicon (M1 or newer) and macOS 14 or later. A notch is o
 
 Calendar, Reminders and GitHub are off until you connect them. After an update, macOS may ask
 for those permissions again and GitHub may need reconnecting.
+
+Press Control-Option-N to open the panel, use Left/Right to switch pages and Esc to exit keyboard mode.
+Click Tools for Live, Power, Actions, Clips and Layouts. Clipboard history is optional and held in memory.

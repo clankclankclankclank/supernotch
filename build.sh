@@ -21,7 +21,7 @@ if [[ -n "${SPARKLE_DIR:-}" ]]; then
   flags=(-D SUPERNOTCH_SPARKLE -F "$SPARKLE_DIR" -framework Sparkle -Xlinker -rpath -Xlinker @executable_path/../Frameworks)
 fi
 cp Info.plist "$app/Contents/"
-cp Resources/*.svg Resources/AppIcon.icns claude-status.sh "$app/Contents/Resources/"
+cp Resources/*.svg Resources/AppIcon.icns notch-job claude-status.sh "$app/Contents/Resources/"
 if [[ -n "${SPARKLE_DIR:-}" ]]; then
   plutil -insert SUFeedURL -string "$UPDATE_FEED" "$app/Contents/Info.plist"
   plutil -insert SUPublicEDKey -string "$UPDATE_PUBLIC_KEY" "$app/Contents/Info.plist"
@@ -29,7 +29,7 @@ if [[ -n "${SPARKLE_DIR:-}" ]]; then
   plutil -insert SUAutomaticallyUpdate -bool false "$app/Contents/Info.plist"
 fi
 swiftc -O -suppress-warnings -target arm64-apple-macosx14.0 ${flags[@]+"${flags[@]}"} \
-  main.swift Services.swift Activity.swift Contributions.swift GitHub.swift NowPlaying.swift Features.swift \
+  main.swift Services.swift Activity.swift Contributions.swift GitHub.swift NowPlaying.swift Features.swift Keys.swift Tools.swift \
   -o "$app/Contents/MacOS/SuperNotch"
 codesign --force --sign - "$app"
 codesign --verify --strict "$app"

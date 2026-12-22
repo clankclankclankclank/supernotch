@@ -47,6 +47,18 @@ Hide or reorder every shortcut and choose one of two panel sizes. There are also
 
 <sub>Screenshots use invented sample data on a drawn desktop.</sub>
 
+### Tools in the local build
+
+Press **Control–Option–N** to open the notch. Use ← and → to change pages and Esc to leave keyboard mode. Click **Tools** at the top left for five pages.
+
+- **Live** shows the focus clock, partial downloads in a folder you choose and commands started with the included helper. Try `./notch-job "Build" ./build.sh` from this repository. The installed helper lives in `SuperNotch.app/Contents/Resources/notch-job`.
+- **Power** shows the Mac battery and time estimates when available. Click the AirPods icon next to Tools to check connected devices. macOS may omit battery levels. Use **Refresh AirPods** to check again or **Bluetooth Settings** to connect.
+- **Actions** takes an `owner/repository` and shows its last ten workflow runs. Deployments appear when run through Actions. Private repositories need Actions read access. You can use the GitHub CLI connection.
+- **Clips** is off by default. It keeps up to 20 copies in memory. Search text, URLs or image dimensions and time, then click to copy again. Clear or switch it off to erase history. Some sensitive copies lack a privacy marker and can appear here.
+- **Layouts** lets you choose which page to show when the current foreground app becomes active.
+
+On Claude and Codex pages, **Recent** estimates the limit time from changing readings in the last hour or day. Until enough readings arrive, the estimate uses the whole window. Neither estimate is a guarantee.
+
 ## Install
 
 You need a Mac with Apple silicon (M1 or newer) and macOS 14 or later. A notch is optional.
@@ -61,7 +73,7 @@ After an update, macOS asks you to approve the new version, may ask for permissi
 
 ## Privacy
 
-There is no SuperNotch account, server or tracking.
+There is no SuperNotch account, server or tracking. Clipboard items and recent quota samples disappear on quit. Layouts, the chosen folder and the Actions repository are saved locally. The Live page reads partial download names and sizes. The helper stores a temporary task label, PID and start time while the command runs.
 
 - **GitHub:** choose **Connect GitHub** and enter a short code on github.com. The sign-in stays in your Mac's Keychain and has read-only access to issues and pull requests. If you use the `gh` command-line tool, you can pick that sign-in instead.
 - **Claude and Codex:** usage comes from files those tools already keep on your Mac. While a Claude usage page is open, SuperNotch also runs Claude Code's own `/usage` command to refresh the numbers.
