@@ -1,0 +1,87 @@
+<p align="center"><img src="docs/logo.png" width="128" alt="SuperNotch icon"></p>
+<h1 align="center">SuperNotch</h1>
+<p align="center">Your day, your music, your AI limits and your GitHub graph, tucked into the Mac notch.</p>
+<p align="center">
+  <img src="docs/badges/macos.svg" alt="macOS 14 or later">
+  <img src="docs/badges/chip.svg" alt="Apple silicon">
+  <img src="docs/badges/swift.svg" alt="SwiftUI and AppKit">
+  <a href="LICENSE"><img src="docs/badges/license.svg" alt="MIT license"></a>
+</p>
+<p align="center">
+  <a href="https://github.com/clankclankclankclank/supernotch/releases/latest"><b>Download for Mac</b></a>
+  &nbsp;·&nbsp; <a href="#install">Install</a>
+  &nbsp;·&nbsp; <a href="#privacy">Privacy</a>
+  &nbsp;·&nbsp; <a href="#build-from-source">Build</a>
+</p>
+
+<p align="center"><img src="docs/demo.gif" width="860" alt="SuperNotch opening from the notch and moving through music, AI usage, GitHub and focus timer pages"></p>
+
+Move the pointer to the notch and the panel opens. Move away and it closes. No Dock icon, no window to manage.
+
+## What's inside
+
+### Your GitHub graph
+The last year of contributions in GitHub's own colors. Hover over a day for its count, or click to open it on your profile. Review requests, your pull requests and assigned issues are one tab away.
+
+<p align="center"><img src="docs/github.png" width="720" alt="Contribution heatmap for the last year"></p>
+
+### Claude and Codex limits
+See how much of your 5-hour and weekly limits you have used. The white mark shows how far through the window you are, so you can tell if you are burning through it too fast.
+
+<p align="center"><img src="docs/usage.png" width="720" alt="Claude and Codex usage bars side by side"></p>
+
+### Music and your day
+Control Spotify or Apple Music beside today's events and open reminders.
+
+<p align="center"><img src="docs/home.png" width="720" alt="Music player next to today's events and reminders"></p>
+
+### Focus timer
+Pick 5, 25 or 50 minutes. The countdown stays beside the notch while you work.
+
+<p align="center"><img src="docs/focus.png" width="720" alt="Focus timer counting down"></p>
+
+### Make it yours
+Hide or reorder every shortcut and choose one of three panel sizes. There are also YouTube channel stats and quick buttons for Siri, Finder, Notes and Calculator.
+
+<p align="center"><img src="docs/settings.png" width="720" alt="Settings with a switch for each shortcut"></p>
+
+<sub>Screenshots use invented sample data on a drawn desktop.</sub>
+
+## Install
+
+You need a Mac with Apple silicon (M1 or newer) and macOS 14 or later. A notch is optional.
+
+1. Download the DMG from [the latest release](https://github.com/clankclankclankclank/supernotch/releases/latest) and drag SuperNotch onto Applications.
+2. Open it. macOS will say it cannot check the app, because it is not registered with Apple. Click **Done**.
+3. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to SuperNotch.
+
+The panel shows itself for a few seconds on first launch. Quit with the power button in the panel.
+
+After an update, macOS asks you to approve the new version, may ask for permissions again, and GitHub needs reconnecting. That is the cost of not having an Apple developer certificate.
+
+## Privacy
+
+There is no SuperNotch account, server or tracking.
+
+- **GitHub:** choose **Connect GitHub** and enter a short code on github.com. The sign-in stays in your Mac's Keychain and has read-only access to issues and pull requests. If you use the `gh` command-line tool, you can pick that sign-in instead.
+- **Claude and Codex:** usage comes from files those tools already keep on your Mac. While a Claude usage page is open, SuperNotch also runs Claude Code's own `/usage` command to refresh the numbers.
+- **YouTube:** an API key you enter goes only to Google and is forgotten when you quit.
+- **Calendar, Reminders and music:** read on your Mac, after you allow it.
+
+## Build from source
+
+Apple's Command Line Tools are enough. You do not need Xcode.
+
+```bash
+git clone https://github.com/clankclankclankclank/supernotch.git
+cd supernotch
+./build.sh
+build/SuperNotch.app/Contents/MacOS/SuperNotch --test
+open build/SuperNotch.app
+```
+
+To pack a DMG, run `./release.sh`. If you publish your own version, register your own GitHub App and put its Client ID in `Info.plist`.
+
+## Credits
+
+Released under the [MIT license](LICENSE). Claude, OpenAI and GitHub marks come from [Simple Icons](https://simpleicons.org) and belong to their owners. SuperNotch is not affiliated with Anthropic, OpenAI, GitHub, Google, Spotify or Apple.
