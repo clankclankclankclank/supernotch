@@ -1,6 +1,7 @@
-<p align="center"><img src="docs/logo.png" width="128" alt="SuperNotch icon"></p>
-<h1 align="center">SuperNotch</h1>
-<p align="center">Your day, your music, your AI limits and your GitHub graph, tucked into the Mac notch.</p>
+<p align="center"><img src="docs/logo.png" width="148" alt="SuperNotch icon: an orange S made by cutting two Mac notches into a square"></p>
+<h1 align="center">SuperNotch for Mac</h1>
+<p align="center"><b>Your MacBook's notch, put to work.</b><br>
+Music, calendar, battery, AI limits, your GitHub graph and a focus timer, one hover away.</p>
 <p align="center">
   <img src="docs/badges/macos.svg" alt="macOS 14 or later">
   <img src="docs/badges/chip.svg" alt="Apple silicon">
@@ -14,26 +15,33 @@
   &nbsp;·&nbsp; <a href="#build-from-source">Build</a>
 </p>
 
-<p align="center"><img src="docs/demo.gif" width="860" alt="SuperNotch opening from the notch and moving through music, AI usage, GitHub and focus timer pages"></p>
+<p align="center"><img src="docs/demo.gif" width="860" alt="The Mac notch opening into music, AI usage, battery, GitHub and focus timer pages"></p>
 
-Move the pointer to the notch and the panel opens. Move away and it closes. No Dock icon, no window to manage.
+Move the pointer to the notch and the panel opens. Move away and it closes. There is no Dock icon and no window to manage.
 
-## What's inside
+SuperNotch is a free, open source Mac app written in Swift with SwiftUI and AppKit. It runs on every Mac with Apple silicon: MacBook Pro, MacBook Air, iMac, Mac mini and Mac Studio. On a Mac or display without a notch, it sits at the top center of the screen.
 
-### Your GitHub graph
-The last year of contributions in GitHub's own colors. Hover over a day for its count, or click to open it on your profile. Review requests, your pull requests and assigned issues are one tab away.
+## What your notch can do
 
-<p align="center"><img src="docs/github.png" width="720" alt="Contribution heatmap for the last year"></p>
+### Music and your day
+See and control whatever is playing on your Mac, from a YouTube video in your browser to Spotify or Apple Music. Today's events and open reminders sit beside it.
+
+<p align="center"><img src="docs/home.png" width="720" alt="Now playing controls next to today's calendar events and reminders in the Mac notch"></p>
+
+### Mac and AirPods battery
+Your Mac's charge and time left, next to the left, right and case levels of your AirPods. Other Bluetooth devices appear when macOS reports their battery. Added in 1.2.
+
+<p align="center"><img src="docs/battery.png" width="720" alt="Mac battery beside AirPods left, right and case levels"></p>
 
 ### Claude and Codex limits
 See how much of your 5-hour and weekly limits you have used. The white mark shows how far through the window you are, so you can tell if you are burning through it too fast.
 
-<p align="center"><img src="docs/usage.png" width="720" alt="Claude and Codex usage bars side by side"></p>
+<p align="center"><img src="docs/usage.png" width="720" alt="Claude Code and Codex usage bars side by side"></p>
 
-### Music and your day
-See and control whatever is playing, from a YouTube video in your browser to Spotify, beside today's events and open reminders.
+### Your GitHub graph
+The last year of contributions in GitHub's own colors. Hover over a day for its count, or click to open it on your profile. Review requests, your pull requests and assigned issues are one tab away.
 
-<p align="center"><img src="docs/home.png" width="720" alt="Music player next to today's events and reminders"></p>
+<p align="center"><img src="docs/github.png" width="720" alt="GitHub contribution graph for the last year"></p>
 
 ### Focus timer
 Pick 5, 25 or 50 minutes. The countdown stays beside the notch while you work.
@@ -47,21 +55,20 @@ Hide or reorder every shortcut and choose one of two panel sizes. There are also
 
 <sub>Screenshots use invented sample data on a drawn desktop.</sub>
 
-### Tools in the local build
+### Tools
 
-Press **Control–Option–N** to open the notch. Use ← and → to change pages and Esc to leave keyboard mode. Click **Tools** at the top left for five pages.
+Added in 1.2. Press **Control–Option–N** to open the notch from the keyboard. Use ← and → to change pages and Esc to leave. Click **Tools** at the top left for four more pages.
 
 - **Live** shows the focus clock, partial downloads in a folder you choose and commands started with the included helper. Try `./notch-job "Build" ./build.sh` from this repository. The installed helper lives in `SuperNotch.app/Contents/Resources/notch-job`.
-- **Power** shows the Mac battery and time estimates when available. Click the AirPods icon next to Tools to check connected devices. macOS may omit battery levels. Use **Refresh AirPods** to check again or **Bluetooth Settings** to connect.
-- **Actions** takes an `owner/repository` and shows its last ten workflow runs. Deployments appear when run through Actions. Private repositories need Actions read access. You can use the GitHub CLI connection.
-- **Clips** is off by default. It keeps up to 20 copies in memory. Search text, URLs or image dimensions and time, then click to copy again. Clear or switch it off to erase history. Some sensitive copies lack a privacy marker and can appear here.
-- **Layouts** lets you choose which page to show when the current foreground app becomes active.
+- **Actions** takes an `owner/repository` and shows its last ten GitHub Actions runs. Private repositories need Actions read access. You can use the GitHub CLI connection.
+- **Clips** is a clipboard history, off by default. It keeps up to 20 copies in memory. Search text, URLs or image dimensions and time, then click to copy again. Clear or switch it off to erase history. Some sensitive copies lack a privacy marker and can appear here.
+- **Layouts** lets you choose which page to show when an app becomes active.
 
 On Claude and Codex pages, **Recent** estimates the limit time from changing readings in the last hour or day. Until enough readings arrive, the estimate uses the whole window. Neither estimate is a guarantee.
 
 ## Install
 
-You need a Mac with Apple silicon (M1 or newer) and macOS 14 or later. A notch is optional.
+You need a Mac with Apple silicon (M1 or newer) and macOS 14 Sonoma or later. A notch is optional.
 
 1. Download the DMG from [the latest release](https://github.com/clankclankclankclank/supernotch/releases/latest) and drag SuperNotch onto Applications.
 2. Open it. macOS will say it cannot check the app, because it is not registered with Apple. Click **Done**.
@@ -80,6 +87,7 @@ There is no SuperNotch account, server or tracking. Clipboard items and recent q
 - **YouTube:** an API key you enter goes only to Google and is forgotten when you quit.
 - **Now playing:** read from macOS on your Mac, and never stored or sent. Choosing Spotify or Music directly adds shuffle and repeat for Spotify, and asks for permission first.
 - **Calendar and Reminders:** read on your Mac, after you allow it.
+- **Battery:** read from macOS when you open the page. Nothing is stored.
 
 ## Build from source
 
@@ -94,6 +102,10 @@ open build/SuperNotch.app
 ```
 
 To pack a DMG, run `./release.sh`. If you publish your own version, register your own GitHub App and put its Client ID in `Info.plist`.
+
+## Help other Mac users find it
+
+If SuperNotch earns its place in your notch, a star helps the next Mac user find it. [Bug reports and ideas](https://github.com/clankclankclankclank/supernotch/issues) are welcome.
 
 ## Credits
 
