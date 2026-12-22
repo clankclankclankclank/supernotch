@@ -103,6 +103,16 @@ final class Preferences: ObservableObject {
     where tools.contains(key) && !result.contains(key) { result.append(key) }
     return result
   }
+  // Takes the target's place, so it lands after it when moving right and before it when moving left.
+  static func moving(_ key: String, to target: String, in order: [String]) -> [String] {
+    guard let from = order.firstIndex(of: key), let to = order.firstIndex(of: target) else {
+      return order
+    }
+    var result = order
+    result.remove(at: from)
+    result.insert(key, at: to)
+    return result
+  }
   @Published var hidden: Set<String> { didSet { defaults.set(Array(hidden), forKey: "hidden") } }
   @Published var stayOnTop = UserDefaults.standard.object(forKey: "stayOnTop") as? Bool ?? true {
     didSet { defaults.set(stayOnTop, forKey: "stayOnTop") }
@@ -158,6 +168,33 @@ final class Preferences: ObservableObject {
     defaults.set(seconds, forKey: "seconds")
   }
 }
+// Drag a shortcut along its row. The others step aside as it passes.
+struct Movable: ViewModifier {
+  let m: Model
+  let prefs: Preferences
+  let key: String
+  let keys: [String]
+  let row: String
+  let slot: CGFloat
+  func body(content: Content) -> some View {
+    let held = m.dragged == row + key
+    let center = (CGFloat(keys.firstIndex(of: key) ?? 0) + 0.5) * slot
+    content.background(.black.opacity(held ? 1 : 0), in: .rect(cornerRadius: 10))
+      .scaleEffect(held ? 1.06 : 1).offset(x: held ? m.dragX - center : 0).zIndex(held ? 1 : 0)
+      // High priority, so letting go does not also press the button.
+      .highPriorityGesture(
+        DragGesture(minimumDistance: 5, coordinateSpace: .named(row)).onChanged { drag in
+          m.dragged = row + key
+          m.dragX = min(max(drag.location.x, slot / 2), slot * (CGFloat(keys.count) - 0.5))
+          let target = keys[min(Int(m.dragX / slot), keys.count - 1)]
+          if target != key {
+            withAnimation(.easeOut(duration: 0.16)) {
+              prefs.order = Preferences.moving(key, to: target, in: prefs.order)
+            }
+          }
+        }.onEnded { _ in withAnimation(.easeOut(duration: 0.16)) { m.dragged = nil } })
+  }
+}
 extension Dashboard {
   func logo(_ service: Service, _ size: CGFloat) -> some View {
     Image(nsImage: service.image ?? NSImage()).renderingMode(.template).resizable().scaledToFit()
@@ -202,6 +239,9 @@ extension Dashboard {
     }.buttonStyle(Soft()).help("Star SuperNotch on GitHub")
       .accessibilityLabel("Star SuperNotch on GitHub")
   }
+  func movable(_ key: String, in keys: [String], row: String, slot: CGFloat) -> Movable {
+    Movable(m: m, prefs: prefs, key: key, keys: keys, row: row, slot: slot)
+  }
   func tile(_ key: String) -> some View {
     let on = prefs.visible(key)
     let i = prefs.order.firstIndex(of: key) ?? 0
@@ -222,7 +262,13 @@ extension Dashboard {
   }
   var settings: some View {
     VStack(spacing: 10) {
-      HStack(spacing: 4) { ForEach(prefs.order, id: \.self) { tile($0) } }
+      HStack(spacing: 4) {
+        ForEach(prefs.order, id: \.self) { key in
+          tile(key).modifier(
+            movable(
+              key, in: prefs.order, row: "settings", slot: 568 / CGFloat(prefs.order.count)))
+        }
+      }.coordinateSpace(name: "settings")
       HStack {
         Toggle("Stay on top", isOn: $prefs.stayOnTop)
           .help(

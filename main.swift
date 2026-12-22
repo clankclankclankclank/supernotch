@@ -204,6 +204,8 @@ final class Model: ObservableObject {
   @Published var seek: Double?
   @Published var cover: URL?
   @Published var coverRatio: CGFloat = 1
+  @Published var dragged: String?  // The row and shortcut being moved.
+  @Published var dragX: CGFloat = 0
   var artID = ""
   var source = ""
   // The closed notch drops a paused video, but keeps the song you were in the middle of.
@@ -566,7 +568,7 @@ struct Dashboard: View {
     case 2: return ("checklist", "Open reminders", date)
     case 3:
       return ("timer", "Focus timer", m.focus.end == nil ? "Ready when you are" : "In progress")
-    case 7: return ("gearshape", "Settings", "Click to show or hide, right-click to move")
+    case 7: return ("gearshape", "Settings", "Click to show or hide, drag to rearrange")
     case 9: return ("play.rectangle.fill", "YouTube", m.channel?.title ?? "Creator analytics")
     case 10: return ("gauge.with.dots.needle.50percent", "AI usage", "Percent of limits used")
     default:
@@ -698,9 +700,12 @@ struct Dashboard: View {
       }.frame(width: 564, height: 114).clipped()
       HStack(spacing: 2) {
         tab(0, "square.grid.2x2.fill", "Dashboard")
-        ForEach(prefs.order, id: \.self) { key in
-          if prefs.visible(key) { tool(key) }
-        }
+        let shortcuts = prefs.order.filter(prefs.visible)
+        HStack(spacing: 2) {
+          ForEach(shortcuts, id: \.self) { key in
+            tool(key).modifier(movable(key, in: shortcuts, row: "bar", slot: 30))
+          }
+        }.coordinateSpace(name: "bar")
         starButton
         Spacer(minLength: 4)
         if prefs.visible("Focus") {
@@ -1022,8 +1027,11 @@ final class Delegate: NSObject, NSApplicationDelegate {
     if !hit.contains(point) { suppressHover = false }
     let inside = !suppressHover && hit.contains(point)
     if inside { last = Date() }
+    // Keep the panel open and listening while a shortcut is being moved, even outside its edge.
+    let dragging = m.dragged != nil && NSEvent.pressedMouseButtons != 0
+    if m.dragged != nil && !dragging { m.dragged = nil }
     let show =
-      keyboardOpen || inside || (menuDepth > 0 && m.expanded) || m.pinned
+      keyboardOpen || dragging || inside || (menuDepth > 0 && m.expanded) || m.pinned
       || Date().timeIntervalSince(last) < 0.35
     if show != m.expanded {
       m.expanded = show
@@ -1037,7 +1045,7 @@ final class Delegate: NSObject, NSApplicationDelegate {
         m.media()
       }
     }
-    panel.ignoresMouseEvents = !show || !f.contains(point)
+    panel.ignoresMouseEvents = !dragging && (!show || !f.contains(point))
   }
 }
 if CommandLine.arguments.contains("--check-usage") {
