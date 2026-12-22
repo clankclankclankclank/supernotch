@@ -1,0 +1,15 @@
+Installing SuperNotch
+
+1. Drag SuperNotch onto the Applications folder.
+2. Open SuperNotch from Applications. macOS says it cannot check the app, because it is not
+   registered with Apple. Click Done.
+3. Open System Settings > Privacy & Security, scroll down to the message about SuperNotch and
+   click Open Anyway. You only do this once per version.
+
+SuperNotch has no Dock icon or window. Move the pointer to the top center of the screen, where the
+notch is, and the panel opens. The power button in the panel quits it.
+
+Needs a Mac with Apple silicon (M1 or newer) and macOS 14 or later. A notch is optional.
+
+Calendar, Reminders, music and GitHub are off until you connect them. After an update, macOS may ask
+for those permissions again and GitHub may need reconnecting.
