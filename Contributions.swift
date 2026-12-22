@@ -69,9 +69,12 @@ struct Heatmap: View {
   static let step: CGFloat = 10
   static let origin = CGPoint(x: 26, y: 14)
   // GitHub's dark theme, from no contributions to the most.
-  static let colors = [0x151B23, 0x033A16, 0x196C2E, 0x2EA043, 0x56D364].map {
-    Color(
-      red: Double($0 >> 16) / 255, green: Double($0 >> 8 & 255) / 255, blue: Double($0 & 255) / 255)
+  static let colors = [0x151B23, 0x033A16, 0x196C2E, 0x2EA043, 0x56D364].map { (hex: Int) -> Color in
+    // Spelled out because slower machines give up on inferring this in one expression.
+    let red = Double((hex >> 16) & 255)
+    let green = Double((hex >> 8) & 255)
+    let blue = Double(hex & 255)
+    return Color(red: red / 255, green: green / 255, blue: blue / 255)
   }
   let data: Contributions
   // Spelled out for the same reason as in Soft: no @State macro in the Command Line Tools.
